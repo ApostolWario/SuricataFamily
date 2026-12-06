@@ -1,0 +1,11 @@
+name = "suricata-family-worker"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Tras crear tu base D1 con:
+#   npx wrangler d1 create suricata-family-db
+# pega aquí el database_id que devuelva Cloudflare.
+[[d1_databases]]
+binding = "DB"
+database_name = "suricata-family-db"
+database_id = "REEMPLAZA_CON_TU_DATABASE_ID"
