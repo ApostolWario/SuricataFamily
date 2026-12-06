@@ -50,6 +50,7 @@ class ActividadDetalleCliente : Activity() {
     private lateinit var btnProbar: Button
     private lateinit var btnPersonalizarAvatar: Button
     private lateinit var btnUbicarMapa: Button
+    private lateinit var btnChatPrivado: Button
     private lateinit var txtInfoHost: TextView
     private lateinit var btnEliminarHost: Button
     private lateinit var tarjetaAdminHostDetalle: View
@@ -112,6 +113,7 @@ class ActividadDetalleCliente : Activity() {
         btnProbar = findViewById(R.id.btnProbarDetalleCliente)
         btnPersonalizarAvatar = findViewById(R.id.btnPersonalizarAvatarDetalle)
         btnUbicarMapa = findViewById(R.id.btnUbicarDetalleCliente)
+        btnChatPrivado = findViewById(R.id.btnChatDetalleCliente)
         txtInfoHost = findViewById(R.id.txtInfoHostDetalle)
         btnEliminarHost = findViewById(R.id.btnEliminarHostDetalle)
         tarjetaAdminHostDetalle = findViewById(R.id.tarjetaAdminHostDetalle)
@@ -177,6 +179,13 @@ class ActividadDetalleCliente : Activity() {
         btnUbicarMapa.setOnClickListener {
             val i = Intent(this, ActividadMapaCliente::class.java).apply {
                 putExtra(ActividadMapaCliente.EXTRA_ID_CLIENTE, cliente.idDispositivo)
+            }
+            startActivity(i)
+        }
+
+        btnChatPrivado.setOnClickListener {
+            val i = Intent(this, ActividadChat::class.java).apply {
+                putExtra(ActividadChat.EXTRA_CONVERSACION_ID, cliente.idDispositivo)
             }
             startActivity(i)
         }

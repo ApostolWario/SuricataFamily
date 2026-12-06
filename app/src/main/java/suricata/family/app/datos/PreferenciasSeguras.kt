@@ -65,6 +65,45 @@ class PreferenciasSeguras(context: Context) {
     fun avatarLocalEfectivo(): AvatarMiembro =
         AvatarMiembro.desdeJson(avatarLocalJson, idDispositivoLocal, nombreDispositivoLocal)
 
+    /**
+     * Mensaje corto tipo burbuja que aparece sobre tu pin en el mapa (máx. 60 caracteres).
+     */
+    var mensajeBurbujaLocal: String
+        get() = prefs.getString(CLAVE_MENSAJE_BURBUJA, null).orEmpty().take(MAX_CARACTERES_BURBUJA)
+        set(value) {
+            val limpio = value.replace("\r", " ").replace("\n", " ").trim().take(MAX_CARACTERES_BURBUJA)
+            if (limpio.isEmpty()) {
+                prefs.edit().remove(CLAVE_MENSAJE_BURBUJA).apply()
+            } else {
+                prefs.edit().putString(CLAVE_MENSAJE_BURBUJA, limpio).apply()
+            }
+        }
+
+    var notificacionesChatActivas: Boolean
+        get() = prefs.getBoolean(CLAVE_NOTIF_CHAT, true)
+        set(value) = prefs.edit().putBoolean(CLAVE_NOTIF_CHAT, value).apply()
+
+    /**
+     * Par ECDH P-256 local para cifrado 1-a-1 en chats privados (privada protegida con Android Keystore).
+     */
+    var clavePublicaEcdhBase64: String
+        get() = prefs.getString(CLAVE_ECDH_PUBLICA, null)?.trim().orEmpty()
+        private set(value) = prefs.edit().putString(CLAVE_ECDH_PUBLICA, value.trim()).apply()
+
+    var clavePrivadaEcdhBase64: String
+        get() = descifrarSecreto(prefs.getString(CLAVE_ECDH_PRIVADA, null))?.trim().orEmpty()
+        private set(value) = prefs.edit().putString(CLAVE_ECDH_PRIVADA, cifrarSecreto(value.trim())).apply()
+
+    fun asegurarParEcdh(): Pair<String, String> {
+        val pub = clavePublicaEcdhBase64
+        val priv = clavePrivadaEcdhBase64
+        if (pub.isNotBlank() && priv.isNotBlank()) return pub to priv
+        val (nuevaPub, nuevaPriv) = suricata.family.app.red.CriptoWan.generarParEcdhP256()
+        clavePublicaEcdhBase64 = nuevaPub
+        clavePrivadaEcdhBase64 = nuevaPriv
+        return nuevaPub to nuevaPriv
+    }
+
     // --- Backend Cloudflare Workers + D1 (E2EE) ---
 
     var servidorNubeUrl: String
@@ -231,6 +270,10 @@ class PreferenciasSeguras(context: Context) {
         private const val CLAVE_ID_DISPOSITIVO = "wan_id_dispositivo"
         private const val CLAVE_NOMBRE_DISPOSITIVO = "wan_nombre_dispositivo"
         private const val CLAVE_AVATAR_LOCAL = "nube_avatar_local"
+        private const val CLAVE_MENSAJE_BURBUJA = "nube_mensaje_burbuja_local"
+        private const val CLAVE_NOTIF_CHAT = "nube_notif_chat_activas"
+        private const val CLAVE_ECDH_PUBLICA = "nube_ecdh_pub_p256"
+        private const val CLAVE_ECDH_PRIVADA = "nube_ecdh_priv_p256"
         private const val CLAVE_URL_NUBE = "nube_worker_url"
         private const val CLAVE_ID_FAMILIA = "nube_id_familia"
         private const val CLAVE_TOKEN_NUBE = "nube_token_dispositivo"
@@ -239,6 +282,8 @@ class PreferenciasSeguras(context: Context) {
         private const val CLAVE_SERVICIO_ACTIVO = "nube_servicio_activo"
         private const val CLAVE_INICIAR_SISTEMA = "iniciar_con_sistema"
         private const val CLAVE_COMPARTIR_UBICACION = "compartir_ubicacion_servidor"
+
+        const val MAX_CARACTERES_BURBUJA = 60
 
         fun normalizarUrlServidor(raw: String): String {
             var limpia = raw.trim().trimEnd('/')

@@ -574,6 +574,31 @@ h1 {
   background: var(--violet);
 }
 
+.pin__burbuja {
+  font-size: 0.61rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: rgba(28, 26, 53, 0.96);
+  border: 1.5px solid var(--mint);
+  padding: 3px 8px;
+  border-radius: 10px;
+  margin-bottom: 5px;
+  white-space: nowrap;
+  position: relative;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.pin__burbuja::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  border-width: 4px 4px 0 4px;
+  border-style: solid;
+  border-color: var(--mint) transparent transparent transparent;
+}
+
 .pin__circulo {
   width: 36px;
   height: 36px;
@@ -786,9 +811,9 @@ h1 {
 /* Barra inferior de la maqueta */
 .app-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  padding: 8px 10px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 8px 8px;
   background: #16142c;
   border-top: 1px solid var(--border-soft);
 }
@@ -797,11 +822,14 @@ h1 {
   border: 0;
   background: transparent;
   color: var(--ink-soft);
-  font-size: 0.73rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  padding: 7px 6px;
+  padding: 7px 4px;
   border-radius: 10px;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: background 0.16s ease, color 0.16s ease;
 }
 

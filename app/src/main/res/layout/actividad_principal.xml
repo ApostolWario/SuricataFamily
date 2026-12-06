@@ -213,9 +213,19 @@
                     android:orientation="vertical">
 
                     <Button
+                        android:id="@+id/btnBurbujaMapaPrincipal"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/fondo_tarjeta"
+                        android:elevation="4dp"
+                        android:text="💬"
+                        android:textSize="16sp" />
+
+                    <Button
                         android:id="@+id/btnZoomMasMapaPrincipal"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
+                        android:layout_marginTop="6dp"
                         android:background="@drawable/fondo_tarjeta"
                         android:elevation="4dp"
                         android:text="+"
@@ -358,6 +368,170 @@
                 android:paddingEnd="16dp"
                 android:paddingBottom="22dp">
 
+                <!-- ================= PESTAÑA CHAT: GRUPAL Y PRIVADO 1-A-1 ================= -->
+                <LinearLayout
+                    android:id="@+id/panelChat"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/avisoChatSinFamilia"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:background="@drawable/fondo_tarjeta"
+                        android:elevation="2dp"
+                        android:orientation="vertical"
+                        android:padding="16dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/chat_sin_familia_titulo"
+                            android:textColor="@color/tinta"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/chat_sin_familia_desc"
+                            android:textColor="@color/tinta_suave"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/avisoChatWorker"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:background="@drawable/fondo_tarjeta"
+                        android:elevation="2dp"
+                        android:orientation="vertical"
+                        android:padding="14dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/chat_worker_desactualizado"
+                            android:textColor="@color/melocoton_acento"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <!-- Chat grupal familiar -->
+                    <LinearLayout
+                        android:id="@+id/tarjetaChatGrupo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:background="@drawable/fondo_tarjeta"
+                        android:clickable="true"
+                        android:elevation="2dp"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="@drawable/fondo_contador_verde"
+                            android:gravity="center"
+                            android:text="💬"
+                            android:textSize="20sp" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/chat_grupo_titulo"
+                                android:textColor="@color/tinta"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/txtUltimoMsgGrupo"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/chat_sub_grupal"
+                                android:textColor="@color/tinta_suave"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/badgeNoLeidosGrupo"
+                            android:layout_width="wrap_content"
+                            android:layout_height="24dp"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/fondo_pill_estado_verde"
+                            android:gravity="center"
+                            android:minWidth="24dp"
+                            android:paddingStart="7dp"
+                            android:paddingEnd="7dp"
+                            android:textColor="@color/menta_neon"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <!-- Chats privados 1-a-1 (ECDH P-256) -->
+                    <LinearLayout
+                        android:id="@+id/tarjetaChatsPrivados"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/fondo_tarjeta"
+                        android:elevation="2dp"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/chat_privados_titulo"
+                            android:textColor="@color/tinta"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/chat_privados_sub"
+                            android:textColor="@color/tinta_suave"
+                            android:textSize="11.5sp" />
+
+                        <TextView
+                            android:id="@+id/txtSinChatsPrivados"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/conexion_sin_miembros"
+                            android:textColor="@color/tinta_suave"
+                            android:textSize="12.5sp" />
+
+                        <LinearLayout
+                            android:id="@+id/contenedorChatsPrivados"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:orientation="vertical" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <!-- ================= PESTAÑA 2: CONEXIÓN ================= -->
                 <LinearLayout
                     android:id="@+id/panelRed"
@@ -472,6 +646,22 @@
                                 android:textSize="12.5sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
+                        <Button
+                            android:id="@+id/btnEditarBurbujaConexion"
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/fondo_boton_secundario_verde"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:text="@string/burbuja_btn_anadir"
+                            android:textAllCaps="false"
+                            android:textColor="@color/tinta"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
 
                         <Switch
                             android:id="@+id/swServicioRedActivo"
@@ -933,6 +1123,14 @@
                         </LinearLayout>
 
                         <Switch
+                            android:id="@+id/swNotificacionesChat"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/ajustes_sw_notif_chat"
+                            android:textColor="@color/tinta" />
+
+                        <Switch
                             android:id="@+id/swIniciarSistema"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -1312,38 +1510,58 @@
                 android:id="@+id/tabClientesServidor"
                 android:layout_width="0dp"
                 android:layout_height="38dp"
-                android:layout_marginStart="4dp"
-                android:layout_marginEnd="4dp"
+                android:layout_marginStart="3dp"
+                android:layout_marginEnd="3dp"
                 android:layout_weight="1"
+                android:ellipsize="end"
                 android:gravity="center"
+                android:maxLines="1"
                 android:text="@string/tab_clientes"
                 android:textColor="@color/blanco"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tabChat"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="3dp"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/tab_chat"
+                android:textColor="@color/tinta_suave"
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/tabRed"
                 android:layout_width="0dp"
                 android:layout_height="38dp"
-                android:layout_marginStart="4dp"
-                android:layout_marginEnd="4dp"
+                android:layout_marginStart="3dp"
+                android:layout_marginEnd="3dp"
                 android:layout_weight="1"
+                android:ellipsize="end"
                 android:gravity="center"
+                android:maxLines="1"
                 android:text="@string/tab_red"
                 android:textColor="@color/tinta_suave"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/tabSeguridad"
                 android:layout_width="0dp"
                 android:layout_height="38dp"
-                android:layout_marginStart="4dp"
-                android:layout_marginEnd="4dp"
+                android:layout_marginStart="3dp"
+                android:layout_marginEnd="3dp"
                 android:layout_weight="1"
+                android:ellipsize="end"
                 android:gravity="center"
+                android:maxLines="1"
                 android:text="@string/tab_ajustes"
                 android:textColor="@color/tinta_suave"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

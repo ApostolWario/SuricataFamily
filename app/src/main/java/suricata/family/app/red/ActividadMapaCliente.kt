@@ -172,7 +172,8 @@ class ActividadMapaCliente : Activity() {
             nombre = getString(R.string.mapa_tu_etiqueta, prefs.nombreDispositivoLocal),
             activo = true,
             enLinea = true,
-            avatarLocalJson = prefs.avatarLocalJson
+            avatarLocalJson = prefs.avatarLocalJson,
+            mensajeEstado = prefs.mensajeBurbujaLocal
         )
     }
 
@@ -451,7 +452,9 @@ class ActividadMapaCliente : Activity() {
                         ultimaConexion = m.ultimaVezMs,
                         enLinea = m.enLinea,
                         avatarJson = m.avatarJson,
-                        avatarLocalJson = enDb?.avatarLocalJson.orEmpty()
+                        avatarLocalJson = enDb?.avatarLocalJson.orEmpty(),
+                        mensajeEstado = m.mensajeEstado,
+                        clavePublicaEcdh = m.clavePublicaEcdh
                     )
                     val previo = estadosPorId[m.idDispositivo]
                     val color = disp.avatarEfectivo().colorFondo
@@ -474,7 +477,10 @@ class ActividadMapaCliente : Activity() {
                     ?: EstadoUbicacionMapa(objetivo, objetivo.avatarEfectivo().colorFondo, esLocal = false)
                 val encontrado = miembrosNube?.firstOrNull { it.idDispositivo == objetivo.idDispositivo }
                 if (encontrado != null) {
-                    val actualizado = objetivo.copy(avatarJson = encontrado.avatarJson.ifBlank { objetivo.avatarJson })
+                    val actualizado = objetivo.copy(
+                        avatarJson = encontrado.avatarJson.ifBlank { objetivo.avatarJson },
+                        mensajeEstado = encontrado.mensajeEstado
+                    )
                     resultados[objetivo.idDispositivo] = prev.copy(
                         cliente = actualizado,
                         colorHex = actualizado.avatarEfectivo().colorFondo,
@@ -720,6 +726,7 @@ class ActividadMapaCliente : Activity() {
                     put("avatarText", avatar.textoVisible(estado.cliente.nombre))
                     put("avatarTextColor", avatar.colorTextoContraste())
                     put("avatarImg", avatar.aDataUriFoto())
+                    put("status", estado.cliente.mensajeEstado)
                     put("selected", estado.cliente.idDispositivo == idClienteSeleccionado)
                     put("online", estado.enLinea)
                 }
@@ -826,6 +833,26 @@ class ActividadMapaCliente : Activity() {
   .pin-wrap.selected .pin-label {
     background: #128C5C;
   }
+  .pin-bubble {
+    position: absolute; left: 50%; bottom: 68px; transform: translateX(-50%);
+    background: rgba(28, 26, 53, 0.95); color: #F5F3FF;
+    border: 1.5px solid #5CE6A0;
+    padding: 4px 9px; border-radius: 12px; font-size: 10.5px; font-weight: 600;
+    line-height: 1.25; max-width: 176px; width: max-content;
+    text-align: center; white-space: normal; word-wrap: break-word;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.38);
+    pointer-events: auto; display: none;
+  }
+  .pin-bubble::after {
+    content: "";
+    position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+    border-width: 5px 5px 0 5px; border-style: solid;
+    border-color: #5CE6A0 transparent transparent transparent;
+  }
+  .pin-wrap.selected .pin-bubble {
+    z-index: 6;
+    border-color: #FFFFFF;
+  }
   @keyframes pulso {
     0% { transform: scale(0.7); opacity: 0.85; }
     100% { transform: scale(1.95); opacity: 0; }
@@ -891,9 +918,12 @@ class ActividadMapaCliente : Activity() {
     dot.appendChild(avTxt);
     var label = document.createElement('div');
     label.className = 'pin-label';
+    var bubble = document.createElement('div');
+    bubble.className = 'pin-bubble';
     wrap.appendChild(halo);
     wrap.appendChild(dot);
     wrap.appendChild(label);
+    wrap.appendChild(bubble);
 
     wrap.addEventListener('click', function(ev) {
       ev.stopPropagation();
@@ -903,7 +933,7 @@ class ActividadMapaCliente : Activity() {
     });
 
     markersLayer.appendChild(wrap);
-    return { wrap: wrap, halo: halo, dot: dot, avImg: avImg, avTxt: avTxt, label: label };
+    return { wrap: wrap, halo: halo, dot: dot, avImg: avImg, avTxt: avTxt, label: label, bubble: bubble };
   }
 
   function render() {
@@ -978,6 +1008,14 @@ class ActividadMapaCliente : Activity() {
       dom.halo.style.background = bgCol + '44';
       dom.halo.style.display = (m.online || m.selected) ? 'block' : 'none';
       dom.label.textContent = m.name || '';
+      var st = (m.status || '').trim();
+      if (st.length > 0) {
+        dom.bubble.textContent = st;
+        dom.bubble.style.display = 'block';
+      } else {
+        dom.bubble.textContent = '';
+        dom.bubble.style.display = 'none';
+      }
       if (m.selected) {
         dom.label.style.background = bgCol;
         dom.label.style.color = m.avatarTextColor || '#FFFFFF';

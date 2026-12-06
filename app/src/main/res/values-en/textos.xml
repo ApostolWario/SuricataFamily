@@ -236,4 +236,35 @@
     <string name="servicio_notif_titulo">Suricata Family active</string>
     <string name="servicio_notif_texto">Encrypted background sync (E2EE) running.</string>
     <string name="servicio_notif_canal">Family sync</string>
+
+    <!-- E2EE Chat and status bubble above pin -->
+    <string name="tab_chat">Chat</string>
+    <string name="detalle_btn_chat_privado">Private message (ECDH)</string>
+    <string name="ajustes_sw_notif_chat">Chat message notifications</string>
+    <string name="burbuja_btn_anadir">💬 Add bubble above your pin (max 60 chars)</string>
+    <string name="burbuja_dialogo_titulo">Pin status bubble</string>
+    <string name="burbuja_dialogo_desc">Write a short message (max 60 characters) shown in a bubble above your pin on the family map.</string>
+    <string name="burbuja_hint">e.g. On my way home 🚗</string>
+    <string name="burbuja_btn_borrar">Clear</string>
+    <string name="burbuja_guardada">Bubble updated ✓</string>
+    <string name="burbuja_borrada">Bubble cleared.</string>
+    <string name="chat_grupo_titulo">Family chat</string>
+    <string name="chat_sub_grupal">Group · E2EE Encrypted (AES-256-GCM)</string>
+    <string name="chat_sub_privado_ecdh">Private 1-on-1 · ECDH P-256 Encrypted</string>
+    <string name="chat_sub_privado_e2ee">Private 1-on-1 · E2EE Encrypted</string>
+    <string name="chat_privados_titulo">Private chats (1-on-1)</string>
+    <string name="chat_privados_sub">Private conversations end-to-end encrypted with ECDH P-256.</string>
+    <string name="chat_sin_familia_titulo">No family connected</string>
+    <string name="chat_sin_familia_desc">Create a family or join one in the Connection tab to chat with your family.</string>
+    <string name="chat_worker_desactualizado">Update your Cloudflare Worker to v1.1.0 (via the Wizard in Connection) to enable chat.</string>
+    <string name="chat_hint_escribir">Write an encrypted message…</string>
+    <string name="chat_btn_enviar">Send</string>
+    <string name="chat_sin_mensajes">No messages yet. Send the first one or share your location with 📍!</string>
+    <string name="chat_ubicacion_compartida">Shared location</string>
+    <string name="chat_ver_ubicacion_maps">Open in Maps</string>
+    <string name="chat_tu_prefijo">You</string>
+    <string name="chat_toca_escribir">Tap to send a private message</string>
+    <string name="chat_error_envio">Could not send message.</string>
+    <string name="chat_notif_canal">Chat messages</string>
+    <string name="chat_notif_canal_desc">Notifications for new family and private chat messages.</string>
 </resources>

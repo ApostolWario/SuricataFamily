@@ -68,7 +68,8 @@ class ControladorMapaFamiliar(
         val avatar: AvatarMiembro,
         val ubicacion: UbicacionRemotaCliente? = null,
         val enLinea: Boolean = false,
-        val error: String = ""
+        val error: String = "",
+        val mensajeEstado: String = ""
     )
 
     private val estadosPorId = LinkedHashMap<String, EstadoPin>()
@@ -126,11 +127,18 @@ class ControladorMapaFamiliar(
                 val enDb = db.obtenerDispositivoPorIdRemoto(id)
                 enDb?.avatarEfectivo() ?: est.avatar
             }
-            actualizados[id] = est.copy(avatar = av, colorHex = av.colorFondo)
+            val estadoMsg = if (id == idLocal) {
+                prefs.mensajeBurbujaLocal
+            } else {
+                val enDb = db.obtenerDispositivoPorIdRemoto(id)
+                enDb?.mensajeEstado ?: est.mensajeEstado
+            }
+            actualizados[id] = est.copy(avatar = av, colorHex = av.colorFondo, mensajeEstado = estadoMsg)
         }
         estadosPorId.clear()
         estadosPorId.putAll(actualizados)
         pintarChips()
+        actualizarDetalleSeleccionado()
         if (estadosPorId.values.any { it.ubicacion != null }) {
             pintarMarcadoresEnMapa(encuadrarTodos = false)
         }
@@ -321,7 +329,8 @@ class ControladorMapaFamiliar(
                 avatar = avatarLocal,
                 ubicacion = locLocal ?: prevLocal?.ubicacion,
                 enLinea = true,
-                error = if (locLocal != null) "" else errorLocal
+                error = if (locLocal != null) "" else errorLocal,
+                mensajeEstado = prefs.mensajeBurbujaLocal
             )
             nuevos[idLocal] = pinLocal
 
@@ -347,7 +356,8 @@ class ControladorMapaFamiliar(
                         avatar = avatarEfectivo,
                         ubicacion = m.ubicacion ?: prev?.ubicacion,
                         enLinea = m.enLinea,
-                        error = m.error
+                        error = m.error,
+                        mensajeEstado = m.mensajeEstado
                     )
                 }
             } else {
@@ -531,7 +541,8 @@ class ControladorMapaFamiliar(
         val acc = if (u.precisionMetros > 0f) "±${u.precisionMetros.toInt()} m" else "GPS"
         val linea = activity.getString(if (estado.enLinea) R.string.estado_en_linea else R.string.mapa_ultima_lectura)
         txtMiembroSeleccionado.text = estado.nombre
-        txtDetalleSeleccionado.text = "$linea · $acc · $hora"
+        val prefijoBurbuja = if (estado.mensajeEstado.isNotBlank()) "💬 ${estado.mensajeEstado} · " else ""
+        txtDetalleSeleccionado.text = "$prefijoBurbuja$linea · $acc · $hora"
     }
 
     private fun pintarMarcadoresEnMapa(encuadrarTodos: Boolean) {
@@ -552,6 +563,7 @@ class ControladorMapaFamiliar(
                     put("avatarText", estado.avatar.textoVisible(estado.nombre))
                     put("avatarTextColor", estado.avatar.colorTextoContraste())
                     put("avatarImg", estado.avatar.aDataUriFoto())
+                    put("status", estado.mensajeEstado)
                     put("selected", estado.idDispositivo == idSeleccionado)
                     put("online", estado.enLinea)
                 }

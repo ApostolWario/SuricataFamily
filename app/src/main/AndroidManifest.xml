@@ -25,6 +25,9 @@
     <!-- Restauración tras reinicio del dispositivo -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Notificaciones locales de mensajes de chat en segundo plano (Android 13+) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Descarga e instalación de actualizaciones opcionales desde GitHub -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -67,6 +70,12 @@
         <activity
             android:name=".red.ActividadMapaCliente"
             android:exported="false" />
+
+        <!-- Chat cifrado E2EE (grupal familiar y privado 1-a-1 con ECDH P-256) -->
+        <activity
+            android:name=".red.ActividadChat"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Escáner QR nativo con Camera2 -->
         <activity

@@ -16,7 +16,11 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.Editable
+import android.text.InputFilter
 import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowInsets
@@ -40,6 +44,7 @@ import suricata.family.app.datos.PreferenciasSeguras
 import suricata.family.app.datos.RolFamiliar
 import suricata.family.app.datos.RolRemoto
 import suricata.family.app.datos.SesionBloqueo
+import suricata.family.app.red.ActividadChat
 import suricata.family.app.red.ActividadDetalleCliente
 import suricata.family.app.red.ActividadEscanerQr
 import suricata.family.app.red.ClienteNubeSuricata
@@ -55,6 +60,7 @@ import suricata.family.app.seguridad.GestorPermisosAlmacenamiento
 import suricata.family.app.seguridad.GestorRespaldoServidor
 import suricata.family.app.seguridad.GestorVisibilidad
 import suricata.family.app.sincronizacion.GestorInicioAutomatico
+import suricata.family.app.sincronizacion.NotificadorChat
 import suricata.family.app.sincronizacion.ServicioInicioCliente
 import suricata.family.app.widget.WidgetServidorHosts
 import java.text.SimpleDateFormat
@@ -88,19 +94,32 @@ class ActividadPrincipal : Activity() {
     // Paneles principales
     private lateinit var panelMapaPrincipal: View
     private lateinit var scrollPanelSecundario: View
+    private lateinit var panelChat: View
     private lateinit var panelRed: View
     private lateinit var panelSeguridad: View
 
     // Navegación inferior
     private lateinit var barraInferiorNav: View
     private lateinit var tabClientesServidor: TextView
+    private lateinit var tabChat: TextView
     private lateinit var tabRed: TextView
     private lateinit var tabSeguridad: TextView
 
     // Pestaña Mapa
     private lateinit var bannerPermisoUbicacionMapa: View
     private lateinit var btnConcederPermisoUbicacionMapa: Button
+    private lateinit var btnBurbujaMapaPrincipal: Button
     private lateinit var mapaFamiliar: ControladorMapaFamiliar
+
+    // Pestaña Chat
+    private lateinit var avisoChatSinFamilia: View
+    private lateinit var avisoChatWorker: View
+    private lateinit var tarjetaChatGrupo: View
+    private lateinit var txtUltimoMsgGrupo: TextView
+    private lateinit var badgeNoLeidosGrupo: TextView
+    private lateinit var tarjetaChatsPrivados: View
+    private lateinit var txtSinChatsPrivados: TextView
+    private lateinit var contenedorChatsPrivados: LinearLayout
 
     // Pestaña Conexión
     private lateinit var chipRedLocal: View
@@ -110,6 +129,7 @@ class ActividadPrincipal : Activity() {
     private lateinit var txtInfoDispositivoLocal: TextView
     private lateinit var edtNombreDispositivo: EditText
     private lateinit var btnGuardarNombreDispositivo: Button
+    private lateinit var btnEditarBurbujaConexion: Button
     private lateinit var swServicioRedActivo: Switch
     private lateinit var seccionControlesServidor: View
     private lateinit var edtUrlServidorNube: EditText
@@ -145,6 +165,7 @@ class ActividadPrincipal : Activity() {
     private lateinit var btnAlternarUbicacionCliente: Button
     private lateinit var txtEstadoBateriaRed: TextView
     private lateinit var btnValidarBateriaRed: Button
+    private lateinit var swNotificacionesChat: Switch
     private lateinit var swIniciarSistema: Switch
     private lateinit var txtEstadoInicioAuto: TextView
     private lateinit var btnAjustesInicioAutoFabricante: Button
@@ -172,6 +193,8 @@ class ActividadPrincipal : Activity() {
     private var sondandoServidor: Boolean = false
     private var ultimaSondaServidorMs: Long = 0L
     private var ultimoEstadoServidor: Boolean? = null
+    private var sincronizandoChat: Boolean = false
+    private var ultimaSyncChatMs: Long = 0L
 
     private val receptorActualizaciones = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -185,6 +208,11 @@ class ActividadPrincipal : Activity() {
         override fun run() {
             actualizarEstadoCodigoVinculacion()
             refrescarListaConfianza()
+            actualizarBadgeTabChat()
+            val intervaloChat = if (pestanaActual == TAB_CHAT) 4_500L else 15_000L
+            if (prefs.tieneFamiliaConfigurada() && System.currentTimeMillis() - ultimaSyncChatMs >= intervaloChat) {
+                sincronizarChatEnPrimerPlanoAsync()
+            }
             handler.postDelayed(this, 1_500L)
         }
     }
@@ -224,9 +252,10 @@ class ActividadPrincipal : Activity() {
 
         val tabGuardada = savedInstanceState?.getInt(ESTADO_PESTANA_ACTUAL, -1) ?: -1
         val tabSolicitada = intent?.getIntExtra(EXTRA_TAB_INICIAL, -1) ?: -1
+        val tabsValidas = listOf(TAB_CLIENTES_SERVIDOR, TAB_CHAT, TAB_RED, TAB_SEGURIDAD)
         val tabInicial = when {
-            tabSolicitada in listOf(TAB_CLIENTES_SERVIDOR, TAB_RED, TAB_SEGURIDAD) -> tabSolicitada
-            tabGuardada in listOf(TAB_CLIENTES_SERVIDOR, TAB_RED, TAB_SEGURIDAD) -> tabGuardada
+            tabSolicitada in tabsValidas -> tabSolicitada
+            tabGuardada in tabsValidas -> tabGuardada
             else -> TAB_CLIENTES_SERVIDOR
         }
         seleccionarPestana(tabInicial)
@@ -238,7 +267,7 @@ class ActividadPrincipal : Activity() {
         super.onNewIntent(intent)
         capturarDeepLinkDespliegue(intent)
         val tabSolicitada = intent?.getIntExtra(EXTRA_TAB_INICIAL, -1) ?: -1
-        if (tabSolicitada == TAB_CLIENTES_SERVIDOR || tabSolicitada == TAB_RED || tabSolicitada == TAB_SEGURIDAD) {
+        if (tabSolicitada in listOf(TAB_CLIENTES_SERVIDOR, TAB_CHAT, TAB_RED, TAB_SEGURIDAD)) {
             seleccionarPestana(tabSolicitada)
         }
         consumirUriDesplieguePendienteSiExiste()
@@ -394,16 +423,28 @@ class ActividadPrincipal : Activity() {
 
         panelMapaPrincipal = findViewById(R.id.panelMapaPrincipal)
         scrollPanelSecundario = findViewById(R.id.scrollPanelSecundario)
+        panelChat = findViewById(R.id.panelChat)
         panelRed = findViewById(R.id.panelRed)
         panelSeguridad = findViewById(R.id.panelSeguridad)
 
         barraInferiorNav = findViewById(R.id.barraInferiorNav)
         tabClientesServidor = findViewById(R.id.tabClientesServidor)
+        tabChat = findViewById(R.id.tabChat)
         tabRed = findViewById(R.id.tabRed)
         tabSeguridad = findViewById(R.id.tabSeguridad)
 
         bannerPermisoUbicacionMapa = findViewById(R.id.bannerPermisoUbicacionMapa)
         btnConcederPermisoUbicacionMapa = findViewById(R.id.btnConcederPermisoUbicacionMapa)
+        btnBurbujaMapaPrincipal = findViewById(R.id.btnBurbujaMapaPrincipal)
+
+        avisoChatSinFamilia = findViewById(R.id.avisoChatSinFamilia)
+        avisoChatWorker = findViewById(R.id.avisoChatWorker)
+        tarjetaChatGrupo = findViewById(R.id.tarjetaChatGrupo)
+        txtUltimoMsgGrupo = findViewById(R.id.txtUltimoMsgGrupo)
+        badgeNoLeidosGrupo = findViewById(R.id.badgeNoLeidosGrupo)
+        tarjetaChatsPrivados = findViewById(R.id.tarjetaChatsPrivados)
+        txtSinChatsPrivados = findViewById(R.id.txtSinChatsPrivados)
+        contenedorChatsPrivados = findViewById(R.id.contenedorChatsPrivados)
 
         mapaFamiliar = ControladorMapaFamiliar(
             activity = this,
@@ -431,6 +472,7 @@ class ActividadPrincipal : Activity() {
         txtInfoDispositivoLocal = findViewById(R.id.txtInfoDispositivoLocal)
         edtNombreDispositivo = findViewById(R.id.edtNombreDispositivo)
         btnGuardarNombreDispositivo = findViewById(R.id.btnGuardarNombreDispositivo)
+        btnEditarBurbujaConexion = findViewById(R.id.btnEditarBurbujaConexion)
         swServicioRedActivo = findViewById(R.id.swServicioRedActivo)
         seccionControlesServidor = findViewById(R.id.seccionControlesServidor)
         edtUrlServidorNube = findViewById(R.id.edtUrlServidorNube)
@@ -463,6 +505,7 @@ class ActividadPrincipal : Activity() {
         btnAlternarUbicacionCliente = findViewById(R.id.btnAlternarUbicacionCliente)
         txtEstadoBateriaRed = findViewById(R.id.txtEstadoBateriaRed)
         btnValidarBateriaRed = findViewById(R.id.btnValidarBateriaRed)
+        swNotificacionesChat = findViewById(R.id.swNotificacionesChat)
         swIniciarSistema = findViewById(R.id.swIniciarSistema)
         txtEstadoInicioAuto = findViewById(R.id.txtEstadoInicioAuto)
         btnAjustesInicioAutoFabricante = findViewById(R.id.btnAjustesInicioAutoFabricante)
@@ -491,6 +534,7 @@ class ActividadPrincipal : Activity() {
         txtTituloCabecera.text = getString(R.string.nombre_app)
         txtSubtituloCabecera.text = getString(R.string.subtitulo_app)
         tabClientesServidor.text = getString(R.string.tab_clientes)
+        tabChat.text = getString(R.string.tab_chat)
         tabRed.text = getString(R.string.tab_red)
         tabSeguridad.text = getString(R.string.tab_ajustes)
         btnPersonalizarAvatar.setTextColor(tinta)
@@ -540,11 +584,20 @@ class ActividadPrincipal : Activity() {
 
     private fun configurarEventos() {
         tabClientesServidor.setOnClickListener { seleccionarPestana(TAB_CLIENTES_SERVIDOR) }
+        tabChat.setOnClickListener { seleccionarPestana(TAB_CHAT) }
         tabRed.setOnClickListener { seleccionarPestana(TAB_RED) }
         tabSeguridad.setOnClickListener { seleccionarPestana(TAB_SEGURIDAD) }
 
         btnConcederPermisoUbicacionMapa.setOnClickListener {
             solicitarPermisoUbicacionBasico()
+        }
+
+        val abrirEditorBurbuja = View.OnClickListener { mostrarDialogoBurbujaEstado() }
+        btnBurbujaMapaPrincipal.setOnClickListener(abrirEditorBurbuja)
+        btnEditarBurbujaConexion.setOnClickListener(abrirEditorBurbuja)
+
+        tarjetaChatGrupo.setOnClickListener {
+            abrirConversacionChat("")
         }
 
         val abrirEditorAvatarPropio = View.OnClickListener { mostrarEditorAvatarPropio() }
@@ -785,6 +838,14 @@ class ActividadPrincipal : Activity() {
             GestorPermisosAlmacenamiento.solicitarBateriaSinRestricciones(this)
         }
 
+        swNotificacionesChat.setOnCheckedChangeListener { _, isChecked ->
+            if (ignorandoSwitches) return@setOnCheckedChangeListener
+            prefs.notificacionesChatActivas = isChecked
+            if (isChecked) {
+                solicitarPermisoNotificacionesSiHaceFalta()
+            }
+        }
+
         swIniciarSistema.setOnCheckedChangeListener { _, isChecked ->
             if (ignorandoSwitches) return@setOnCheckedChangeListener
             prefs.iniciarConSistema = isChecked
@@ -829,6 +890,7 @@ class ActividadPrincipal : Activity() {
             edtNombreDispositivo.setText(prefs.nombreDispositivoLocal)
             edtUrlServidorNube.setText(prefs.servidorNubeUrl)
             swServicioRedActivo.isChecked = prefs.servicioActivo
+            swNotificacionesChat.isChecked = prefs.notificacionesChatActivas
             swIniciarSistema.isChecked = prefs.iniciarConSistema
             val vActual = ComprobadorActualizaciones.obtenerVersionInstalada(this)
             txtVersionAppActual.text = getString(R.string.ajustes_version_instalada, vActual)
@@ -869,11 +931,13 @@ class ActividadPrincipal : Activity() {
     private fun seleccionarPestana(tab: Int) {
         pestanaActual = tab
         val enMapa = tab == TAB_CLIENTES_SERVIDOR
+        val enChat = tab == TAB_CHAT
         val enConexion = tab == TAB_RED
         val enAjustes = tab == TAB_SEGURIDAD
 
         panelMapaPrincipal.visibility = if (enMapa) View.VISIBLE else View.GONE
-        scrollPanelSecundario.visibility = if (enConexion || enAjustes) View.VISIBLE else View.GONE
+        scrollPanelSecundario.visibility = if (enChat || enConexion || enAjustes) View.VISIBLE else View.GONE
+        panelChat.visibility = if (enChat) View.VISIBLE else View.GONE
         panelRed.visibility = if (enConexion) View.VISIBLE else View.GONE
         panelSeguridad.visibility = if (enAjustes) View.VISIBLE else View.GONE
 
@@ -895,9 +959,15 @@ class ActividadPrincipal : Activity() {
         }
 
         estilizar(tabClientesServidor, enMapa)
+        estilizar(tabChat, enChat)
         estilizar(tabRed, enConexion)
         estilizar(tabSeguridad, enAjustes)
 
+        if (enChat) {
+            solicitarPermisoNotificacionesSiHaceFalta()
+            refrescarListaChats()
+            sincronizarChatEnPrimerPlanoAsync()
+        }
         if (enAjustes) sondearServidor(forzar = false)
     }
 
@@ -939,6 +1009,8 @@ class ActividadPrincipal : Activity() {
         actualizarPermisosYBateria()
         actualizarInfoDispositivoLocal()
         refrescarListaConfianza()
+        refrescarListaChats()
+        actualizarBadgeTabChat()
         if (::mapaFamiliar.isInitialized) {
             mapaFamiliar.refrescarAvataresLocales()
         }
@@ -1051,6 +1123,289 @@ class ActividadPrincipal : Activity() {
         imgRedLocal.setImageBitmap(
             prefs.avatarLocalEfectivo().generarBitmapCircular(pxAvatar, prefs.nombreDispositivoLocal)
         )
+        val burbujaActual = prefs.mensajeBurbujaLocal
+        btnEditarBurbujaConexion.text = if (burbujaActual.isNotBlank()) {
+            "💬 $burbujaActual"
+        } else {
+            getString(R.string.burbuja_btn_anadir)
+        }
+    }
+
+    // --- Burbuja de estado sobre el pin (máx. 60 caracteres) ---
+
+    private fun mostrarDialogoBurbujaEstado() {
+        val d = resources.displayMetrics.density
+        val pad = (18 * d).toInt()
+        val maxLen = PreferenciasSeguras.MAX_CARACTERES_BURBUJA
+        val actual = prefs.mensajeBurbujaLocal
+
+        val cont = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, (10 * d).toInt(), pad, (4 * d).toInt())
+        }
+        val desc = TextView(this).apply {
+            text = getString(R.string.burbuja_dialogo_desc)
+            setTextColor(getColor(R.color.tinta_suave))
+            textSize = 12f
+        }
+        val edt = EditText(this).apply {
+            hint = getString(R.string.burbuja_hint)
+            setText(actual)
+            setSelection(actual.length)
+            filters = arrayOf(InputFilter.LengthFilter(maxLen))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            maxLines = 2
+        }
+        val contador = TextView(this).apply {
+            text = "${actual.length}/$maxLen"
+            setTextColor(getColor(R.color.menta_neon))
+            textSize = 11.5f
+            gravity = Gravity.END
+        }
+        edt.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val len = s?.length ?: 0
+                contador.text = "$len/$maxLen"
+            }
+        })
+        cont.addView(desc)
+        cont.addView(edt)
+        cont.addView(contador)
+
+        val builder = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.burbuja_dialogo_titulo))
+            .setView(cont)
+            .setPositiveButton(getString(R.string.btn_guardar)) { _, _ ->
+                guardarBurbujaEstado(edt.text.toString())
+            }
+            .setNegativeButton(getString(R.string.btn_cancelar), null)
+
+        if (actual.isNotBlank()) {
+            builder.setNeutralButton(getString(R.string.burbuja_btn_borrar)) { _, _ ->
+                guardarBurbujaEstado("")
+            }
+        }
+        builder.show()
+    }
+
+    private fun guardarBurbujaEstado(texto: String) {
+        prefs.mensajeBurbujaLocal = texto
+        val limpio = prefs.mensajeBurbujaLocal
+        actualizarInfoDispositivoLocal()
+        if (::mapaFamiliar.isInitialized) {
+            mapaFamiliar.refrescarAvataresLocales()
+        }
+        Toast.makeText(
+            this,
+            getString(if (limpio.isNotEmpty()) R.string.burbuja_guardada else R.string.burbuja_borrada),
+            Toast.LENGTH_SHORT
+        ).show()
+        if (prefs.tieneFamiliaConfigurada()) {
+            ejecutor.execute {
+                try {
+                    ClienteNubeSuricata.actualizarNombreEnNube(applicationContext)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    // --- Pestaña Chat (grupal familiar + privados 1-a-1 ECDH P-256) ---
+
+    private fun abrirConversacionChat(conversacionId: String) {
+        if (!prefs.tieneFamiliaConfigurada()) return
+        val i = Intent(this, ActividadChat::class.java).apply {
+            putExtra(ActividadChat.EXTRA_CONVERSACION_ID, conversacionId)
+        }
+        startActivity(i)
+    }
+
+    private fun solicitarPermisoNotificacionesSiHaceFalta() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            prefs.notificacionesChatActivas &&
+            !NotificadorChat.tienePermisoNotificaciones(this)
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_PERMISO_NOTIF)
+        }
+    }
+
+    private fun actualizarBadgeTabChat() {
+        val total = db.contarNoLeidosTotales()
+        val base = getString(R.string.tab_chat)
+        tabChat.text = if (total > 0) "$base ($total)" else base
+    }
+
+    private fun sincronizarChatEnPrimerPlanoAsync() {
+        if (sincronizandoChat || !prefs.tieneFamiliaConfigurada()) return
+        sincronizandoChat = true
+        ultimaSyncChatMs = System.currentTimeMillis()
+        ejecutor.execute {
+            val nuevos = try {
+                ClienteNubeSuricata.sincronizarMensajesChat(applicationContext)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (nuevos.isNotEmpty() && pestanaActual != TAB_CHAT) {
+                NotificadorChat.notificarNuevosMensajes(applicationContext, nuevos)
+            }
+            runOnUiThread {
+                sincronizandoChat = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                actualizarBadgeTabChat()
+                if (pestanaActual == TAB_CHAT) {
+                    refrescarListaChats()
+                }
+            }
+        }
+    }
+
+    private fun refrescarListaChats() {
+        val tieneFamilia = prefs.tieneFamiliaConfigurada()
+        avisoChatSinFamilia.visibility = if (tieneFamilia) View.GONE else View.VISIBLE
+        tarjetaChatGrupo.visibility = if (tieneFamilia) View.VISIBLE else View.GONE
+        tarjetaChatsPrivados.visibility = if (tieneFamilia) View.VISIBLE else View.GONE
+        avisoChatWorker.visibility = if (tieneFamilia && ClienteNubeSuricata.chatNoSoportadoEnServidor) View.VISIBLE else View.GONE
+        if (!tieneFamilia) return
+
+        val miembros = db.listarDispositivosConfianza()
+        val nombresPorId = miembros.associate { it.idDispositivo to it.nombre }
+        val fmtHora = SimpleDateFormat("HH:mm", Locale.getDefault())
+
+        // Resumen del chat grupal
+        val ultGrupo = db.obtenerUltimoMensajeConversacion("")
+        txtUltimoMsgGrupo.text = if (ultGrupo != null) {
+            val quien = if (ultGrupo.remitenteId == prefs.idDispositivoLocal) {
+                getString(R.string.chat_tu_prefijo)
+            } else {
+                nombresPorId[ultGrupo.remitenteId] ?: ultGrupo.remitenteId.take(6)
+            }
+            val cuerpo = when {
+                ultGrupo.texto.isNotBlank() && ultGrupo.tieneUbicacion() -> "📍 ${ultGrupo.texto}"
+                ultGrupo.tieneUbicacion() -> getString(R.string.chat_ubicacion_compartida)
+                else -> ultGrupo.texto
+            }
+            "$quien: $cuerpo · ${fmtHora.format(Date(ultGrupo.timestampMs))}"
+        } else {
+            getString(R.string.chat_sub_grupal)
+        }
+        val noLeidosGrupo = db.contarNoLeidosConversacion("")
+        badgeNoLeidosGrupo.visibility = if (noLeidosGrupo > 0) View.VISIBLE else View.GONE
+        if (noLeidosGrupo > 0) badgeNoLeidosGrupo.text = noLeidosGrupo.toString()
+
+        // Lista de chats privados 1-a-1
+        contenedorChatsPrivados.removeAllViews()
+        txtSinChatsPrivados.visibility = if (miembros.isEmpty()) View.VISIBLE else View.GONE
+
+        val d = resources.displayMetrics.density
+        fun dp(v: Int): Int = (v * d).toInt()
+        val pxAvatar = dp(40).coerceAtLeast(64)
+
+        for (peer in miembros) {
+            val conectado = ClienteNubeSuricata.estaDispositivoEnLinea(peer.idDispositivo) || peer.enLinea
+            val ult = db.obtenerUltimoMensajeConversacion(peer.idDispositivo)
+            val noLeidos = db.contarNoLeidosConversacion(peer.idDispositivo)
+
+            val fila = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(R.drawable.fondo_input)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+                setOnClickListener { abrirConversacionChat(peer.idDispositivo) }
+            }
+
+            val imgAv = ImageView(this).apply {
+                setImageBitmap(peer.avatarEfectivo().generarBitmapCircular(pxAvatar, peer.nombre))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            }
+
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(10)
+                    marginEnd = dp(8)
+                }
+            }
+
+            val filaNom = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val punto = View(this).apply {
+                setBackgroundResource(if (conectado) R.drawable.esfera_conectado else R.drawable.esfera_desconectado)
+                layoutParams = LinearLayout.LayoutParams(dp(9), dp(9)).apply { marginEnd = dp(6) }
+            }
+            val tvNom = TextView(this).apply {
+                text = peer.nombre
+                setTextColor(getColor(R.color.tinta))
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val tvEcdh = TextView(this).apply {
+                text = if (peer.clavePublicaEcdh.isNotBlank()) "🔐 ECDH" else "E2EE"
+                setTextColor(getColor(R.color.menta_neon))
+                textSize = 10f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }
+            filaNom.addView(punto)
+            filaNom.addView(tvNom)
+            filaNom.addView(tvEcdh)
+
+            val previewTxt = if (ult != null) {
+                val pref = if (ult.remitenteId == prefs.idDispositivoLocal) "${getString(R.string.chat_tu_prefijo)}: " else ""
+                val cuerpo = when {
+                    ult.texto.isNotBlank() && ult.tieneUbicacion() -> "📍 ${ult.texto}"
+                    ult.tieneUbicacion() -> getString(R.string.chat_ubicacion_compartida)
+                    else -> ult.texto
+                }
+                "$pref$cuerpo · ${fmtHora.format(Date(ult.timestampMs))}"
+            } else if (peer.mensajeEstado.isNotBlank()) {
+                "💬 ${peer.mensajeEstado}"
+            } else {
+                getString(R.string.chat_toca_escribir)
+            }
+            val tvSub = TextView(this).apply {
+                text = previewTxt
+                setTextColor(getColor(R.color.tinta_suave))
+                textSize = 11.5f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(2) }
+            }
+
+            col.addView(filaNom)
+            col.addView(tvSub)
+
+            fila.addView(imgAv)
+            fila.addView(col)
+
+            if (noLeidos > 0) {
+                val badge = TextView(this).apply {
+                    text = noLeidos.toString()
+                    setTextColor(getColor(R.color.menta_neon))
+                    textSize = 11f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    gravity = Gravity.CENTER
+                    setBackgroundResource(R.drawable.fondo_pill_estado_verde)
+                    setPadding(dp(7), dp(2), dp(7), dp(2))
+                }
+                fila.addView(badge)
+            }
+
+            contenedorChatsPrivados.addView(fila)
+        }
     }
 
     private fun mostrarEditorAvatarPropio() {
@@ -1749,6 +2104,7 @@ class ActividadPrincipal : Activity() {
         const val TAB_CLIENTES_SERVIDOR = 1
         const val TAB_RED = 2
         const val TAB_SEGURIDAD = 3
+        const val TAB_CHAT = 4
 
         private const val REQ_ESCANEAR_QR = 2003
         private const val REQ_PERMISO_CAMARA = 2004
@@ -1756,6 +2112,7 @@ class ActividadPrincipal : Activity() {
         private const val REQ_IMPORTAR_RESPALDO_SERVIDOR = 2007
         private const val REQ_PERMISO_UBICACION = 2008
         private const val REQ_FOTO_AVATAR_PROPIO = 2009
+        private const val REQ_PERMISO_NOTIF = 2010
 
         /** Cada cuánto se repite la sonda del servidor mientras la pestaña Ajustes está abierta. */
         private const val ESTADO_PESTANA_ACTUAL = "estado_pestana_actual"

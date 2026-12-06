@@ -5,6 +5,7 @@ import org.json.JSONObject
 import suricata.family.app.AvisosUi
 import suricata.family.app.datos.BaseDatosSync
 import suricata.family.app.datos.InvitacionActiva
+import suricata.family.app.datos.MensajeChat
 import suricata.family.app.datos.MiembroFamiliaUbicacion
 import suricata.family.app.datos.PreferenciasSeguras
 import suricata.family.app.datos.RolFamiliar
@@ -31,7 +32,19 @@ object ClienteNubeSuricata {
     @Volatile
     private var invitacionActual: InvitacionActiva? = null
 
+    @Volatile
+    var chatNoSoportadoEnServidor: Boolean = false
+        private set
+
+    private data class PerfilDescifrado(
+        val nombre: String = "",
+        val avatarJson: String = "",
+        val mensajeEstado: String = "",
+        val clavePublicaEcdh: String = ""
+    )
+
     class SesionRevocadaException(mensaje: String) : IllegalStateException(mensaje)
+    class ChatNoDisponibleException(mensaje: String) : IllegalStateException(mensaje)
 
     fun obtenerInvitacionVigente(): Pair<InvitacionActiva, Long>? {
         val inv = invitacionActual ?: return null
@@ -131,7 +144,7 @@ object ClienteNubeSuricata {
 
         val claveFamiliaB64 = CriptoWan.generarClaveCompartidaBase64()
         val claveBytes = CriptoWan.decodificarBase64(claveFamiliaB64)
-        val encProfile = cifrarPerfil(claveBytes, prefs.nombreDispositivoLocal, prefs.avatarLocalJson)
+        val encProfile = cifrarPerfilLocal(claveBytes, prefs)
 
         val cuerpo = JSONObject().apply {
             put("deviceId", prefs.idDispositivoLocal)
@@ -152,7 +165,9 @@ object ClienteNubeSuricata {
         prefs.servicioActivo = true
 
         ultimaListaCache.clear()
+        chatNoSoportadoEnServidor = false
         db.limpiarDispositivos()
+        db.limpiarMensajesChat()
         db.registrarEvento("FAMILIA", "Familia creada en Cloudflare ($familyId) como Admin.")
         AvisosUi.notificarCambiosUi(appCtx)
         return familyId
@@ -207,7 +222,7 @@ object ClienteNubeSuricata {
         }
         require(claveBytes.size == 32) { "La clave familiar debe ser AES-256 (32 bytes)." }
 
-        val encProfile = cifrarPerfil(claveBytes, prefs.nombreDispositivoLocal, prefs.avatarLocalJson)
+        val encProfile = cifrarPerfilLocal(claveBytes, prefs)
         val cuerpo = JSONObject().apply {
             put("inviteCode", codLimpio)
             put("deviceId", prefs.idDispositivoLocal)
@@ -228,7 +243,9 @@ object ClienteNubeSuricata {
 
         invitacionActual = null
         ultimaListaCache.clear()
+        chatNoSoportadoEnServidor = false
         db.limpiarDispositivos()
+        db.limpiarMensajesChat()
         db.registrarEvento("FAMILIA", "Unido a la familia $famLimpia como Cliente (cifrado E2EE).")
 
         // Publicar ubicación inicial y sincronizar lista de miembros sin bloquear si falta GPS
@@ -260,7 +277,7 @@ object ClienteNubeSuricata {
             validarCompartirHabilitado = !forzarSinValidarCompartir
         )
         val encLocation = cifrarUbicacion(claveBytes, loc)
-        val encProfile = cifrarPerfil(claveBytes, prefs.nombreDispositivoLocal, prefs.avatarLocalJson)
+        val encProfile = cifrarPerfilLocal(claveBytes, prefs)
 
         val cuerpo = JSONObject().apply {
             put("encLocation", encLocation)
@@ -284,7 +301,7 @@ object ClienteNubeSuricata {
         val encLoc = if (locExistente != null) cifrarUbicacion(claveBytes, locExistente) else cifrarTextoVacio(claveBytes)
         val cuerpo = JSONObject().apply {
             put("encLocation", encLoc)
-            put("encProfile", cifrarPerfil(claveBytes, prefs.nombreDispositivoLocal, prefs.avatarLocalJson))
+            put("encProfile", cifrarPerfilLocal(claveBytes, prefs))
         }
         ejecutarAutenticado(
             context = appCtx,
@@ -327,8 +344,8 @@ object ClienteNubeSuricata {
                 val encProfile = obj.optString("encProfile", "")
                 val encLocation = obj.optString("encLocation", "")
 
-                val (nombreCrudo, avatarJson) = descifrarPerfil(claveBytes, encProfile)
-                val nombre = nombreCrudo
+                val perfil = descifrarPerfil(claveBytes, encProfile)
+                val nombre = perfil.nombre
                     .ifBlank { if (deviceId == prefs.idDispositivoLocal) prefs.nombreDispositivoLocal else "Miembro ${deviceId.take(4)}" }
 
                 var ubicacion: UbicacionRemotaCliente? = null
@@ -351,7 +368,9 @@ object ClienteNubeSuricata {
                     ultimaVezMs = lastSeen,
                     ubicacion = ubicacion,
                     error = errorLoc,
-                    avatarJson = avatarJson
+                    avatarJson = perfil.avatarJson,
+                    mensajeEstado = perfil.mensajeEstado,
+                    clavePublicaEcdh = perfil.clavePublicaEcdh
                 )
                 resultado.add(miembro)
             }
@@ -392,8 +411,10 @@ object ClienteNubeSuricata {
         if (esPropio) {
             invitacionActual = null
             ultimaListaCache.clear()
+            chatNoSoportadoEnServidor = false
             prefs.limpiarSesionFamilia()
             db.limpiarDispositivos()
+            db.limpiarMensajesChat()
             db.registrarEvento("FAMILIA", "Has salido de la familia en este dispositivo.")
         } else {
             ultimaListaCache.remove(idDispositivoObjetivo)
@@ -403,14 +424,220 @@ object ClienteNubeSuricata {
         AvisosUi.notificarCambiosUi(appCtx)
     }
 
+    // --- Chat cifrado E2EE (grupal familiar + privado 1-a-1 con ECDH P-256) ---
+
+    fun enviarMensajeChat(
+        context: Context,
+        destinatarioId: String,
+        texto: String,
+        latitud: Double? = null,
+        longitud: Double? = null
+    ): MensajeChat {
+        val appCtx = context.applicationContext
+        val prefs = PreferenciasSeguras(appCtx)
+        val db = BaseDatosSync.obtener(appCtx)
+        if (!prefs.tieneFamiliaConfigurada()) {
+            throw IllegalStateException("Sin sesión familiar activa.")
+        }
+        val destLimpio = destinatarioId.trim()
+        val textoLimpio = texto.trim().take(1000)
+        require(textoLimpio.isNotEmpty() || (latitud != null && longitud != null)) {
+            "El mensaje está vacío."
+        }
+
+        val claveFamilia = obtenerClaveFamiliaBytes(prefs)
+        var usarEcdh = false
+        var claveCifrado = claveFamilia
+
+        if (destLimpio.isNotEmpty()) {
+            val pubDest = obtenerClavePublicaMiembro(db, destLimpio)
+            if (pubDest.isNotBlank()) {
+                try {
+                    val (_, privLocal) = prefs.asegurarParEcdh()
+                    claveCifrado = CriptoWan.derivarClaveCompartidaEcdh(privLocal, pubDest, prefs.idFamilia)
+                    usarEcdh = true
+                } catch (_: Exception) {
+                    usarEcdh = false
+                    claveCifrado = claveFamilia
+                }
+            }
+        }
+
+        val payloadJson = JSONObject().apply {
+            put("text", textoLimpio)
+            if (latitud != null && longitud != null) {
+                put("lat", latitud)
+                put("lon", longitud)
+            }
+        }.toString().toByteArray(Charsets.UTF_8)
+
+        val encBody = CriptoWan.codificarBase64(CriptoWan.cifrarBloqueGcm(claveCifrado, payloadJson))
+        val encMode = if (usarEcdh) "ECDH" else "FAMILY"
+
+        val cuerpo = JSONObject().apply {
+            put("recipientId", destLimpio)
+            put("encBody", encBody)
+            put("encMode", encMode)
+        }
+
+        val resp = try {
+            ejecutarAutenticado(
+                context = appCtx,
+                metodo = "POST",
+                url = "${prefs.servidorNubeUrl}/api/families/${prefs.idFamilia}/messages",
+                cuerpo = cuerpo
+            )
+        } catch (e: ChatNoDisponibleException) {
+            chatNoSoportadoEnServidor = true
+            throw e
+        }
+
+        chatNoSoportadoEnServidor = false
+        val msgId = resp.optString("id", "").ifBlank { CriptoWan.generarTokenHex(12) }
+        val ts = resp.optLong("createdAt", System.currentTimeMillis())
+        val mensaje = MensajeChat(
+            id = msgId,
+            conversacionId = destLimpio,
+            remitenteId = prefs.idDispositivoLocal,
+            destinatarioId = destLimpio,
+            texto = textoLimpio,
+            latitud = latitud,
+            longitud = longitud,
+            cifradoEcdh = usarEcdh,
+            timestampMs = ts,
+            leido = true
+        )
+        db.guardarMensajesChat(listOf(mensaje))
+        return mensaje
+    }
+
+    /**
+     * Descarga mensajes nuevos desde el Worker y los guarda descifrados en SQLite local.
+     * Devuelve la lista de mensajes nuevos entrantes (no leídos) para disparar notificaciones locales.
+     */
+    fun sincronizarMensajesChat(
+        context: Context,
+        conversacionAbierta: String? = null
+    ): List<MensajeChat> {
+        val appCtx = context.applicationContext
+        val prefs = PreferenciasSeguras(appCtx)
+        val db = BaseDatosSync.obtener(appCtx)
+        if (!prefs.tieneFamiliaConfigurada()) return emptyList()
+
+        val since = db.obtenerUltimoTimestampChat()
+        val resp = try {
+            ejecutarAutenticado(
+                context = appCtx,
+                metodo = "GET",
+                url = "${prefs.servidorNubeUrl}/api/families/${prefs.idFamilia}/messages?since=$since&limit=150",
+                cuerpo = null
+            )
+        } catch (_: ChatNoDisponibleException) {
+            chatNoSoportadoEnServidor = true
+            return emptyList()
+        }
+
+        chatNoSoportadoEnServidor = false
+        val arr = resp.optJSONArray("messages") ?: return emptyList()
+        if (arr.length() == 0) return emptyList()
+
+        val claveFamilia = obtenerClaveFamiliaBytes(prefs)
+        val (_, privLocal) = prefs.asegurarParEcdh()
+        val idLocal = prefs.idDispositivoLocal
+        val descifrados = mutableListOf<MensajeChat>()
+
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            val id = obj.optString("id", "").trim()
+            val senderId = obj.optString("senderId", "").trim()
+            val recipientId = obj.optString("recipientId", "").trim()
+            val encBody = obj.optString("encBody", "").trim()
+            val encMode = obj.optString("encMode", "FAMILY").trim().uppercase()
+            val createdAt = obj.optLong("createdAt", System.currentTimeMillis())
+            if (id.isEmpty() || senderId.isEmpty() || encBody.isEmpty()) continue
+
+            val conversacionId = when {
+                recipientId.isEmpty() -> ""
+                senderId == idLocal -> recipientId
+                else -> senderId
+            }
+
+            val esEcdh = encMode == "ECDH" && conversacionId.isNotEmpty()
+            val claveDescifrado = if (esEcdh) {
+                val pubOtro = obtenerClavePublicaMiembro(db, conversacionId)
+                if (pubOtro.isBlank()) {
+                    null
+                } else {
+                    try {
+                        CriptoWan.derivarClaveCompartidaEcdh(privLocal, pubOtro, prefs.idFamilia)
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            } else {
+                claveFamilia
+            }
+
+            val cuerpoClaro = try {
+                if (claveDescifrado == null) {
+                    null
+                } else {
+                    val bytes = CriptoWan.descifrarBloqueGcm(claveDescifrado, CriptoWan.decodificarBase64(encBody))
+                    JSONObject(String(bytes, Charsets.UTF_8))
+                }
+            } catch (_: Exception) {
+                try {
+                    val bytes = CriptoWan.descifrarBloqueGcm(claveFamilia, CriptoWan.decodificarBase64(encBody))
+                    JSONObject(String(bytes, Charsets.UTF_8))
+                } catch (_: Exception) {
+                    null
+                }
+            } ?: continue
+
+            val texto = cuerpoClaro.optString("text", "").trim()
+            val lat = if (cuerpoClaro.has("lat") && !cuerpoClaro.isNull("lat")) cuerpoClaro.optDouble("lat") else null
+            val lon = if (cuerpoClaro.has("lon") && !cuerpoClaro.isNull("lon")) cuerpoClaro.optDouble("lon") else null
+            val yaLeido = senderId == idLocal || (conversacionAbierta != null && conversacionAbierta == conversacionId)
+
+            descifrados.add(
+                MensajeChat(
+                    id = id,
+                    conversacionId = conversacionId,
+                    remitenteId = senderId,
+                    destinatarioId = recipientId,
+                    texto = texto,
+                    latitud = lat,
+                    longitud = lon,
+                    cifradoEcdh = esEcdh,
+                    timestampMs = createdAt,
+                    leido = yaLeido
+                )
+            )
+        }
+
+        val nuevosGuardados = db.guardarMensajesChat(descifrados)
+        if (nuevosGuardados.isNotEmpty()) {
+            AvisosUi.notificarCambiosUi(appCtx)
+        }
+        return nuevosGuardados.filter { !it.leido && it.remitenteId != idLocal }
+    }
+
+    private fun obtenerClavePublicaMiembro(db: BaseDatosSync, idMiembro: String): String {
+        val cache = ultimaListaCache[idMiembro]?.clavePublicaEcdh.orEmpty()
+        if (cache.isNotBlank()) return cache
+        return db.obtenerDispositivoPorIdRemoto(idMiembro)?.clavePublicaEcdh.orEmpty()
+    }
+
     private fun manejarRevocacionLocal(context: Context) {
         val appCtx = context.applicationContext
         val prefs = PreferenciasSeguras(appCtx)
         val db = BaseDatosSync.obtener(appCtx)
         invitacionActual = null
         ultimaListaCache.clear()
+        chatNoSoportadoEnServidor = false
         prefs.limpiarSesionFamilia()
         db.limpiarDispositivos()
+        db.limpiarMensajesChat()
         db.registrarEvento("FAMILIA", "Acceso revocado por el Admin. Dispositivo desvinculado.")
         AvisosUi.notificarCambiosUi(appCtx)
     }
@@ -479,6 +706,9 @@ object ClienteNubeSuricata {
                     json.optString("message").ifBlank { "Tu dispositivo fue revocado de la familia." }
                 )
             }
+            if (code == 404 && json.optString("error") == "NOT_FOUND" && urlStr.contains("/messages")) {
+                throw ChatNoDisponibleException("Actualiza tu Cloudflare Worker a v1.1.0 para activar el chat.")
+            }
             if (code !in 200..299) {
                 val msg = json.optString("message").ifBlank { "Error del servidor (HTTP $code)." }
                 throw IllegalStateException(msg)
@@ -497,7 +727,24 @@ object ClienteNubeSuricata {
         return CriptoWan.decodificarBase64(b64)
     }
 
-    private fun cifrarPerfil(claveBytes: ByteArray, nombre: String, avatarJson: String): String {
+    private fun cifrarPerfilLocal(claveBytes: ByteArray, prefs: PreferenciasSeguras): String {
+        val (pubEcdh, _) = prefs.asegurarParEcdh()
+        return cifrarPerfil(
+            claveBytes = claveBytes,
+            nombre = prefs.nombreDispositivoLocal,
+            avatarJson = prefs.avatarLocalJson,
+            mensajeEstado = prefs.mensajeBurbujaLocal,
+            clavePublicaEcdh = pubEcdh
+        )
+    }
+
+    private fun cifrarPerfil(
+        claveBytes: ByteArray,
+        nombre: String,
+        avatarJson: String,
+        mensajeEstado: String = "",
+        clavePublicaEcdh: String = ""
+    ): String {
         val json = JSONObject().apply {
             put("name", nombre.trim().ifBlank { "Miembro" })
             if (avatarJson.isNotBlank()) {
@@ -506,21 +753,35 @@ object ClienteNubeSuricata {
                 } catch (_: Exception) {
                 }
             }
+            val estadoLimpio = mensajeEstado.trim().take(PreferenciasSeguras.MAX_CARACTERES_BURBUJA)
+            if (estadoLimpio.isNotEmpty()) {
+                put("status", estadoLimpio)
+            }
+            if (clavePublicaEcdh.isNotBlank()) {
+                put("pubKey", clavePublicaEcdh.trim())
+            }
         }.toString().toByteArray(Charsets.UTF_8)
         return CriptoWan.codificarBase64(CriptoWan.cifrarBloqueGcm(claveBytes, json))
     }
 
-    private fun descifrarPerfil(claveBytes: ByteArray, encProfile: String): Pair<String, String> {
-        if (encProfile.isBlank()) return "" to ""
+    private fun descifrarPerfil(claveBytes: ByteArray, encProfile: String): PerfilDescifrado {
+        if (encProfile.isBlank()) return PerfilDescifrado()
         return try {
             val claro = CriptoWan.descifrarBloqueGcm(claveBytes, CriptoWan.decodificarBase64(encProfile))
             val obj = JSONObject(String(claro, Charsets.UTF_8))
             val nombre = obj.optString("name", "").trim()
             val avatarObj = obj.optJSONObject("avatar")
             val avatarStr = avatarObj?.toString().orEmpty()
-            nombre to avatarStr
+            val estado = obj.optString("status", "").trim().take(PreferenciasSeguras.MAX_CARACTERES_BURBUJA)
+            val pubKey = obj.optString("pubKey", "").trim()
+            PerfilDescifrado(
+                nombre = nombre,
+                avatarJson = avatarStr,
+                mensajeEstado = estado,
+                clavePublicaEcdh = pubKey
+            )
         } catch (_: Exception) {
-            "" to ""
+            PerfilDescifrado()
         }
     }
 

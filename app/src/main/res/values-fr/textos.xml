@@ -236,4 +236,35 @@
     <string name="servicio_notif_titulo">Suricata Family actif</string>
     <string name="servicio_notif_texto">Synchronisation chiffrée (E2EE) en arrière-plan.</string>
     <string name="servicio_notif_canal">Synchronisation familiale</string>
+
+    <!-- Chat E2EE et bulle de statut au-dessus du marqueur -->
+    <string name="tab_chat">Chat</string>
+    <string name="detalle_btn_chat_privado">Message privé (ECDH)</string>
+    <string name="ajustes_sw_notif_chat">Notifications des messages du chat</string>
+    <string name="burbuja_btn_anadir">💬 Ajouter une bulle sur votre pin (60 car. max)</string>
+    <string name="burbuja_dialogo_titulo">Bulle sur votre pin</string>
+    <string name="burbuja_dialogo_desc">Écrivez un court message (60 caractères max) affiché en bulle au-dessus de votre pin sur la carte.</string>
+    <string name="burbuja_hint">Ex. En route vers la maison 🚗</string>
+    <string name="burbuja_btn_borrar">Effacer</string>
+    <string name="burbuja_guardada">Bulle mise à jour ✓</string>
+    <string name="burbuja_borrada">Bulle supprimée.</string>
+    <string name="chat_grupo_titulo">Chat familial</string>
+    <string name="chat_sub_grupal">Groupe · Chiffrement E2EE (AES-256-GCM)</string>
+    <string name="chat_sub_privado_ecdh">Privé 1 à 1 · Chiffrement ECDH P-256</string>
+    <string name="chat_sub_privado_e2ee">Privé 1 à 1 · Chiffrement E2EE</string>
+    <string name="chat_privados_titulo">Chats individuels (1 à 1)</string>
+    <string name="chat_privados_sub">Conversations privées chiffrées de bout en bout avec ECDH P-256.</string>
+    <string name="chat_sin_familia_titulo">Aucune famille connectée</string>
+    <string name="chat_sin_familia_desc">Créez une famille ou rejoignez-en une dans Connexion pour discuter avec vos proches.</string>
+    <string name="chat_worker_desactualizado">Mettez à jour votre Worker Cloudflare en v1.1.0 (via l\'Assistant dans Connexion) pour activer le chat.</string>
+    <string name="chat_hint_escribir">Écrivez un message chiffré…</string>
+    <string name="chat_btn_enviar">Envoyer</string>
+    <string name="chat_sin_mensajes">Aucun message pour l\'instant. Envoyez le premier ou partagez votre position avec 📍 !</string>
+    <string name="chat_ubicacion_compartida">Position partagée</string>
+    <string name="chat_ver_ubicacion_maps">Ouvrir dans Maps</string>
+    <string name="chat_tu_prefijo">Vous</string>
+    <string name="chat_toca_escribir">Appuyez pour envoyer un message privé</string>
+    <string name="chat_error_envio">Impossible d\'envoyer le message.</string>
+    <string name="chat_notif_canal">Messages du chat</string>
+    <string name="chat_notif_canal_desc">Alertes lors de nouveaux messages familiaux et privés.</string>
 </resources>

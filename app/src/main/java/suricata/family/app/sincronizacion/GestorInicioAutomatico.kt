@@ -199,6 +199,13 @@ object GestorInicioAutomatico {
                 ClienteNubeSuricata.obtenerUbicacionesFamilia(appCtx)
             } catch (_: Exception) {
             }
+            try {
+                val nuevos = ClienteNubeSuricata.sincronizarMensajesChat(appCtx)
+                if (nuevos.isNotEmpty()) {
+                    NotificadorChat.notificarNuevosMensajes(appCtx, nuevos)
+                }
+            } catch (_: Exception) {
+            }
         }
     }
 

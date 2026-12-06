@@ -46,7 +46,9 @@ data class DispositivoConfianza(
     val ultimaConexion: Long = 0L,
     val enLinea: Boolean = false,
     val avatarJson: String = "",
-    val avatarLocalJson: String = ""
+    val avatarLocalJson: String = "",
+    val mensajeEstado: String = "",
+    val clavePublicaEcdh: String = ""
 ) {
     fun avatarEfectivo(): AvatarMiembro {
         val raw = avatarLocalJson.ifBlank { avatarJson }
@@ -67,8 +69,30 @@ data class MiembroFamiliaUbicacion(
     val ultimaVezMs: Long = 0L,
     val ubicacion: UbicacionRemotaCliente? = null,
     val error: String = "",
-    val avatarJson: String = ""
+    val avatarJson: String = "",
+    val mensajeEstado: String = "",
+    val clavePublicaEcdh: String = ""
 )
+
+/**
+ * Mensaje de chat cifrado E2EE almacenado en caché local SQLite.
+ * - `conversacionId == ""` indica el chat grupal familiar.
+ * - `conversacionId == idDispositivo` indica chat privado 1-a-1 con ese miembro.
+ */
+data class MensajeChat(
+    val id: String,
+    val conversacionId: String,
+    val remitenteId: String,
+    val destinatarioId: String,
+    val texto: String,
+    val latitud: Double? = null,
+    val longitud: Double? = null,
+    val cifradoEcdh: Boolean = false,
+    val timestampMs: Long,
+    val leido: Boolean = true
+) {
+    fun tieneUbicacion(): Boolean = latitud != null && longitud != null
+}
 
 /**
  * Invitación temporal de un solo uso emitida por el Worker.

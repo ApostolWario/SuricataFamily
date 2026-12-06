@@ -19,9 +19,10 @@ Sin VPN, sin cuentas de terceros, sin librerías nativas y sin suscripciones.
 
 ## Funcionalidades principales
 
-- **Mapa familiar en vivo**: mapa OpenStreetMap a pantalla completa con pines circulares, chips rápidos por miembro, modo **En vivo / Pausado** y apertura directa en apps de mapas.
+- **Mapa familiar en vivo con burbuja de estado**: mapa OpenStreetMap a pantalla completa con pines circulares, **burbuja de estado sobre tu pin (máx. 60 caracteres)**, chips rápidos por miembro, modo **En vivo / Pausado** y apertura directa en apps de mapas.
+- **Chat cifrado E2EE (grupal e individual 1 a 1)**: chat familiar grupal cifrado con `AES-256-GCM` y chats privados 1 a 1 con aislamiento criptográfico **ECDH P-256**, compartición rápida de ubicación (`📍`), historial en SQLite local y notificaciones locales en segundo plano.
 - **Avatares personalizables (E2EE)**: iniciales personalizadas, cualquier emoji o foto de la galería con colores libres de fondo y borde (paleta, deslizadores RGB y `#Hex`), sincronizados cifrados con la familia y personalizables también por miembro.
-- **Cifrado de conocimiento cero**: nombres, avatares y coordenadas se cifran exclusivamente en el teléfono (`AES-256-GCM`, claves protegidas en `AndroidKeyStore`). El servidor nunca recibe la clave familiar.
+- **Cifrado de conocimiento cero**: nombres, avatares, burbujas de estado, mensajes de chat y coordenadas se cifran exclusivamente en el teléfono (`AES-256-GCM` / `ECDH P-256`, claves protegidas en `AndroidKeyStore`). El servidor nunca recibe las claves.
 - **Invitaciones de un solo uso**: roles automáticos (**Admin** / **Cliente**), códigos QR y enlaces `suricata://join` (o tokens `SURICATA1-…`) válidos durante 15 minutos y para un único uso.
 - **Segundo plano, widget y respaldo**: publicación periódica en segundo plano, widget de escritorio **Familia en línea**, estado del servidor en vivo en **Ajustes** y copias de seguridad cifradas `.suricatabak`.
 - **Multi-idioma nativo**: soporte integrado para **Español, English, Português y Français** con detección automática del sistema y cambio instantáneo en **Ajustes → Aplicación → Idioma** (y ajustes por app en Android 13+).

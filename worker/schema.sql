@@ -1,5 +1,5 @@
 -- Suricata Family — Esquema SQLite para Cloudflare D1 (Zero-Knowledge E2EE)
--- El servidor nunca almacena claves de cifrado ni nombres, avatares o coordenadas en claro.
+-- El servidor nunca almacena claves de cifrado ni nombres, avatares, estados, mensajes o coordenadas en claro.
 
 CREATE TABLE IF NOT EXISTS families (
   id TEXT PRIMARY KEY,
@@ -35,3 +35,16 @@ CREATE TABLE IF NOT EXISTS invites (
 );
 
 CREATE INDEX IF NOT EXISTS idx_invites_family ON invites(family_id, used, expires_at);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id TEXT PRIMARY KEY,
+  family_id TEXT NOT NULL,
+  sender_id TEXT NOT NULL,
+  recipient_id TEXT NOT NULL DEFAULT '',
+  enc_body TEXT NOT NULL,
+  enc_mode TEXT NOT NULL DEFAULT 'FAMILY',
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_family_time ON messages(family_id, created_at);

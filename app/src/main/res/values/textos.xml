@@ -236,4 +236,35 @@
     <string name="servicio_notif_titulo">Suricata Family activo</string>
     <string name="servicio_notif_texto">Sincronización cifrada (E2EE) en segundo plano.</string>
     <string name="servicio_notif_canal">Sincronización familiar</string>
+
+    <!-- Chat E2EE y burbuja de estado sobre el pin -->
+    <string name="tab_chat">Chat</string>
+    <string name="detalle_btn_chat_privado">Mensaje privado (ECDH)</string>
+    <string name="ajustes_sw_notif_chat">Notificaciones de mensajes del chat</string>
+    <string name="burbuja_btn_anadir">💬 Añadir burbuja sobre tu pin (máx. 60 car.)</string>
+    <string name="burbuja_dialogo_titulo">Burbuja sobre tu pin</string>
+    <string name="burbuja_dialogo_desc">Escribe un mensaje corto (máx. 60 caracteres) que aparecerá sobre tu pin en el mapa familiar.</string>
+    <string name="burbuja_hint">Ej. En camino a casa 🚗</string>
+    <string name="burbuja_btn_borrar">Borrar</string>
+    <string name="burbuja_guardada">Burbuja actualizada ✓</string>
+    <string name="burbuja_borrada">Burbuja eliminada.</string>
+    <string name="chat_grupo_titulo">Chat familiar</string>
+    <string name="chat_sub_grupal">Grupal · Cifrado E2EE (AES-256-GCM)</string>
+    <string name="chat_sub_privado_ecdh">Privado 1 a 1 · Cifrado ECDH P-256</string>
+    <string name="chat_sub_privado_e2ee">Privado 1 a 1 · Cifrado E2EE</string>
+    <string name="chat_privados_titulo">Chats individuales (1 a 1)</string>
+    <string name="chat_privados_sub">Conversaciones privadas cifradas de extremo a extremo con ECDH P-256.</string>
+    <string name="chat_sin_familia_titulo">Sin familia conectada</string>
+    <string name="chat_sin_familia_desc">Crea una familia o únete en la pestaña Conexión para chatear con tus familiares.</string>
+    <string name="chat_worker_desactualizado">Actualiza tu Worker en Cloudflare a v1.1.0 (desde el Asistente en Conexión) para activar el chat.</string>
+    <string name="chat_hint_escribir">Escribe un mensaje cifrado…</string>
+    <string name="chat_btn_enviar">Enviar</string>
+    <string name="chat_sin_mensajes">Todavía no hay mensajes. ¡Escribe el primero o comparte tu ubicación con 📍!</string>
+    <string name="chat_ubicacion_compartida">Ubicación compartida</string>
+    <string name="chat_ver_ubicacion_maps">Ver en Maps</string>
+    <string name="chat_tu_prefijo">Tú</string>
+    <string name="chat_toca_escribir">Toca para enviar un mensaje privado</string>
+    <string name="chat_error_envio">No se pudo enviar el mensaje.</string>
+    <string name="chat_notif_canal">Mensajes de chat</string>
+    <string name="chat_notif_canal_desc">Avisos de nuevos mensajes en chats familiares y privados.</string>
 </resources>

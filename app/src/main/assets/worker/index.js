@@ -14,6 +14,9 @@ const MAX_INVITE_ATTEMPTS = 5;
 const ONLINE_WINDOW_MS = 180 * 1000;
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_CIPHERTEXT_LEN = 8192;
+const MESSAGE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_MESSAGES_PER_FAMILY = 500;
+let messagesTableReady = false;
 
 export default {
   async fetch(request, env) {
@@ -30,7 +33,7 @@ export default {
         return jsonResponse({
           ok: true,
           service: "suricata-family-worker",
-          version: "1.0.0",
+          version: "1.1.0",
           serverTime: Date.now(),
         });
       }
@@ -61,6 +64,12 @@ export default {
         }
         if (method === "GET" && subPath === "/locations") {
           return await handleGetLocations(request, env, familyId);
+        }
+        if (method === "POST" && subPath === "/messages") {
+          return await handlePostMessage(request, env, familyId);
+        }
+        if (method === "GET" && subPath === "/messages") {
+          return await handleGetMessages(request, env, familyId, url);
         }
         const delMemberMatch = subPath.match(/^\/members\/([a-zA-Z0-9_-]{4,64})$/);
         if (method === "DELETE" && delMemberMatch) {
@@ -301,6 +310,11 @@ async function handleDeleteMember(request, env, familyId, targetDeviceId) {
   }
 
   if (target.role === "ADMIN" && isSelf) {
+    try {
+      await env.DB.prepare("DELETE FROM messages WHERE family_id = ?").bind(familyId).run();
+    } catch {
+      // Compatibilidad si la tabla messages aún no existía
+    }
     await env.DB.prepare("DELETE FROM invites WHERE family_id = ?").bind(familyId).run();
     await env.DB.prepare("DELETE FROM members WHERE family_id = ?").bind(familyId).run();
     await env.DB.prepare("DELETE FROM families WHERE id = ?").bind(familyId).run();
@@ -314,6 +328,115 @@ async function handleDeleteMember(request, env, familyId, targetDeviceId) {
     ok: true,
     deleted: targetDeviceId,
     serverTime: Date.now(),
+  });
+}
+
+async function ensureMessagesTable(env) {
+  if (messagesTableReady) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS messages (
+      id TEXT PRIMARY KEY,
+      family_id TEXT NOT NULL,
+      sender_id TEXT NOT NULL,
+      recipient_id TEXT NOT NULL DEFAULT '',
+      enc_body TEXT NOT NULL,
+      enc_mode TEXT NOT NULL DEFAULT 'FAMILY',
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
+    )`
+  ).run();
+  await env.DB.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_messages_family_time ON messages(family_id, created_at)"
+  ).run();
+  messagesTableReady = true;
+}
+
+async function handlePostMessage(request, env, familyId) {
+  const caller = await authenticateMember(request, env, familyId);
+  await ensureMessagesTable(env);
+  const body = await readJsonBody(request);
+
+  const rawRecipient = String(body.recipientId || "").trim();
+  const recipientId = rawRecipient ? validateDeviceId(rawRecipient) : "";
+  if (recipientId) {
+    const dest = await env.DB.prepare(
+      "SELECT device_id FROM members WHERE family_id = ? AND device_id = ?"
+    ).bind(familyId, recipientId).first();
+    if (!dest) {
+      return errorResponse(404, "RECIPIENT_NOT_FOUND", "El destinatario no pertenece a esta familia.");
+    }
+  }
+
+  const encBody = validateCiphertext(body.encBody, true);
+  const rawMode = String(body.encMode || "FAMILY").trim().toUpperCase();
+  const encMode = rawMode === "ECDH" ? "ECDH" : "FAMILY";
+
+  const now = Date.now();
+  const msgId = randomHex(12);
+
+  await env.DB.prepare(
+    `INSERT INTO messages (id, family_id, sender_id, recipient_id, enc_body, enc_mode, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).bind(msgId, familyId, caller.device_id, recipientId, encBody, encMode, now).run();
+
+  await env.DB.prepare(
+    "UPDATE members SET last_seen = ? WHERE family_id = ? AND device_id = ?"
+  ).bind(now, familyId, caller.device_id).run();
+
+  // Limpieza ligera: conserva 30 días y hasta MAX_MESSAGES_PER_FAMILY mensajes recientes
+  const cutoff = now - MESSAGE_RETENTION_MS;
+  await env.DB.prepare(
+    `DELETE FROM messages
+     WHERE family_id = ?
+       AND (created_at < ? OR id NOT IN (
+         SELECT id FROM messages WHERE family_id = ? ORDER BY created_at DESC LIMIT ?
+       ))`
+  ).bind(familyId, cutoff, familyId, MAX_MESSAGES_PER_FAMILY).run();
+
+  return jsonResponse({
+    ok: true,
+    id: msgId,
+    senderId: caller.device_id,
+    recipientId,
+    encMode,
+    createdAt: now,
+    serverTime: now,
+  }, 201);
+}
+
+async function handleGetMessages(request, env, familyId, url) {
+  const caller = await authenticateMember(request, env, familyId);
+  await ensureMessagesTable(env);
+
+  const sinceRaw = Number(url.searchParams.get("since") || "0");
+  const since = Number.isFinite(sinceRaw) && sinceRaw > 0 ? Math.floor(sinceRaw) : 0;
+  const limitRaw = Number(url.searchParams.get("limit") || "100");
+  const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.min(200, Math.floor(limitRaw))) : 100;
+
+  const rows = await env.DB.prepare(
+    `SELECT id, sender_id, recipient_id, enc_body, enc_mode, created_at
+     FROM messages
+     WHERE family_id = ?
+       AND created_at > ?
+       AND (recipient_id = '' OR sender_id = ? OR recipient_id = ?)
+     ORDER BY created_at ASC
+     LIMIT ?`
+  ).bind(familyId, since, caller.device_id, caller.device_id, limit).all();
+
+  const messages = (rows.results || []).map((r) => ({
+    id: r.id,
+    senderId: r.sender_id,
+    recipientId: r.recipient_id || "",
+    encBody: r.enc_body || "",
+    encMode: r.enc_mode || "FAMILY",
+    createdAt: Number(r.created_at || 0),
+  }));
+
+  return jsonResponse({
+    ok: true,
+    familyId,
+    serverTime: Date.now(),
+    messages,
   });
 }
 

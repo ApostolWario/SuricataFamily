@@ -1,9 +1,15 @@
 package suricata.family.app.red
 
 import android.util.Base64
+import java.security.KeyFactory
+import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.PKCS8EncodedKeySpec
+import java.security.spec.X509EncodedKeySpec
 import javax.crypto.Cipher
+import javax.crypto.KeyAgreement
 import javax.crypto.Mac
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
@@ -101,5 +107,41 @@ object CriptoWan {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(claveBytes, "AES"), GCMParameterSpec(128, iv))
         return cipher.doFinal(cifrado)
+    }
+
+    /**
+     * Genera un par de claves ECDH P-256 (secp256r1) para aislamiento criptográfico 1-a-1 en chats privados.
+     * Devuelve Pair(clavePublicaX509Base64, clavePrivadaPkcs8Base64).
+     */
+    fun generarParEcdhP256(): Pair<String, String> {
+        val gen = KeyPairGenerator.getInstance("EC")
+        gen.initialize(ECGenParameterSpec("secp256r1"), random)
+        val par = gen.generateKeyPair()
+        val pubB64 = codificarBase64(par.public.encoded)
+        val privB64 = codificarBase64(par.private.encoded)
+        return pubB64 to privB64
+    }
+
+    /**
+     * Deriva una clave simétrica AES-256 (32 bytes) exclusiva entre dos dispositivos usando ECDH P-256
+     * + separación de dominio por `idFamilia`.
+     */
+    fun derivarClaveCompartidaEcdh(
+        privadaLocalBase64: String,
+        publicaRemotaBase64: String,
+        idFamilia: String
+    ): ByteArray {
+        val kf = KeyFactory.getInstance("EC")
+        val priv = kf.generatePrivate(PKCS8EncodedKeySpec(decodificarBase64(privadaLocalBase64.trim())))
+        val pub = kf.generatePublic(X509EncodedKeySpec(decodificarBase64(publicaRemotaBase64.trim())))
+        val ka = KeyAgreement.getInstance("ECDH")
+        ka.init(priv)
+        ka.doPhase(pub, true)
+        val secreto = ka.generateSecret()
+        val md = MessageDigest.getInstance("SHA-256")
+        md.update(secreto)
+        md.update(":suricata-dm:".toByteArray(Charsets.UTF_8))
+        md.update(idFamilia.trim().toByteArray(Charsets.UTF_8))
+        return md.digest()
     }
 }
