@@ -2,7 +2,7 @@
 window.SURICATA_I18N = {
   es: {
     meta_title: "Suricata Family — Mapa familiar privado con cifrado E2EE",
-    meta_desc: "App Android privada y ligera (~1,8 MB) para compartir la ubicación familiar en vivo con cifrado AES-256-GCM sobre tu propio servidor gratuito en Cloudflare Workers + D1.",
+    meta_desc: "App Android privada y ligera (1,9 MB) para compartir la ubicación familiar en vivo con cifrado AES-256-GCM sobre tu propio servidor gratuito en Cloudflare Workers + D1.",
 
     aria_nav: "Navegación principal",
     aria_lang_btn: "Cambiar idioma",
@@ -17,7 +17,7 @@ window.SURICATA_I18N = {
     nav_download: "Descargar",
     nav_cta: "Descargar v1.4.0",
 
-    hero_pill: "v1.4.0 · Android 7.0+ · 2,0 MB · PIN + Chat E2EE · 4 idiomas",
+    hero_pill: "v1.4.0 · Android 7.0+ · 1,9 MB · PIN + Chat E2EE · 4 idiomas",
     hero_h1: 'Tu mapa familiar privado, <span class="resaltado">cifrado de extremo a extremo.</span>',
     hero_lead: 'Comparte la ubicación en vivo con tu familia sobre tu propio servidor gratuito en <strong>Cloudflare Workers + D1</strong>. Sin VPN, sin suscripciones y sin que nadie más pueda leer nombres, avatares ni coordenadas.',
     hero_btn_apk: "⬇ Descargar APK (v1.4.0)",
@@ -71,7 +71,7 @@ window.SURICATA_I18N = {
 
     feat_eyebrow: "Funcionalidades",
     feat_h2: "Todo lo necesario para ubicarse en familia, sin complejidad",
-    feat_desc: "Un único APK nativo de ~1,9 MB en Kotlin puro: rápido, eficiente en batería, con chat E2EE, multi-idioma y bajo tu control total.",
+    feat_desc: "Un único APK nativo de 1,9 MB en Kotlin puro: rápido, eficiente en batería, con chat E2EE, multi-idioma y bajo tu control total.",
     feat1_t: "Mapa en vivo + burbuja de estado",
     feat1_p: "Mapa OpenStreetMap a pantalla completa (15 s), burbuja de hasta 60 caracteres sobre tu pin, chips rápidos por miembro, modo pausado y apertura en Google Maps u OSM.",
     feat2_t: "Chat grupal y privado 1 a 1 (ECDH)",
@@ -133,7 +133,7 @@ window.SURICATA_I18N = {
     dl_s1: 'Descarga e instala <code>SuricataFamily-v1.4.0.apk</code> (Android 7.0+).',
     dl_s2: 'En el teléfono del Admin (con una cuenta gratuita de Cloudflare), despliega tu Worker en 1 toque con el asistente preconfigurado y pulsa <strong>Crear familia</strong>.',
     dl_s3: 'Escanea el QR desde los demás teléfonos en <strong>Conexión → Unirse a una familia</strong>.',
-    dl_meta: "2,0 MB · Android 7.0+ · ES/EN/PT/FR",
+    dl_meta: "1,9 MB · Android 7.0+ · ES/EN/PT/FR",
     dl_btn_apk: "⬇ Descargar APK v1.4.0",
     dl_btn_notes: "Ver notas del release en GitHub",
     dl_note: "Si ya tienes una versión anterior (1.3.0, 1.2.0, 1.1.0 o 1.0.0), se instala encima sin desinstalar y conserva tu sesión y claves.",
@@ -158,7 +158,7 @@ window.SURICATA_I18N = {
 
   en: {
     meta_title: "Suricata Family — Private family map with E2EE encryption",
-    meta_desc: "Private, lightweight Android app (~1.8 MB) to share live family locations with AES-256-GCM encryption on your own free Cloudflare Workers + D1 server.",
+    meta_desc: "Private, lightweight Android app (1.9 MB) to share live family locations with AES-256-GCM encryption on your own free Cloudflare Workers + D1 server.",
 
     aria_nav: "Main navigation",
     aria_lang_btn: "Switch language",
@@ -173,7 +173,7 @@ window.SURICATA_I18N = {
     nav_download: "Download",
     nav_cta: "Download v1.4.0",
 
-    hero_pill: "v1.4.0 · Android 7.0+ · 2.0 MB · PIN + E2EE Chat · 4 languages",
+    hero_pill: "v1.4.0 · Android 7.0+ · 1.9 MB · PIN + E2EE Chat · 4 languages",
     hero_h1: 'Your private family map, <span class="resaltado">end-to-end encrypted.</span>',
     hero_lead: 'Share live locations with your family on your own free <strong>Cloudflare Workers + D1</strong> server. No VPN, no subscriptions, and nobody else can read names, avatars, or coordinates.',
     hero_btn_apk: "⬇ Download APK (v1.4.0)",
@@ -227,7 +227,7 @@ window.SURICATA_I18N = {
 
     feat_eyebrow: "Features",
     feat_h2: "Everything your family needs to stay located, with zero clutter",
-    feat_desc: "A single ~1.9 MB native APK written in pure Kotlin: fast, battery-friendly, with E2EE chat, multi-language support, and full control.",
+    feat_desc: "A single 1.9 MB native APK written in pure Kotlin: fast, battery-friendly, with E2EE chat, multi-language support, and full control.",
     feat1_t: "Live map + status bubble",
     feat1_p: "Full-screen OpenStreetMap (15 s refresh), 60-character status bubble floating above your pin, quick member chips, pause mode, and Google Maps / OSM launch.",
     feat2_t: "Group & 1-on-1 chat (ECDH)",
@@ -289,7 +289,7 @@ window.SURICATA_I18N = {
     dl_s1: 'Download and install <code>SuricataFamily-v1.4.0.apk</code> (Android 7.0+).',
     dl_s2: 'On the Admin phone (with a free Cloudflare account), deploy your Worker in 1 tap with the pre-configured wizard and tap <strong>Create family</strong>.',
     dl_s3: 'Scan the QR from the other phones under <strong>Connection → Join a family</strong>.',
-    dl_meta: "2.0 MB · Android 7.0+ · ES/EN/PT/FR",
+    dl_meta: "1.9 MB · Android 7.0+ · ES/EN/PT/FR",
     dl_btn_apk: "⬇ Download APK v1.4.0",
     dl_btn_notes: "View release notes on GitHub",
     dl_note: "If you already have an older version (1.3.0, 1.2.0, 1.1.0, or 1.0.0), install right over it without uninstalling to keep your session and keys.",
@@ -314,7 +314,7 @@ window.SURICATA_I18N = {
 
   pt: {
     meta_title: "Suricata Family — Mapa familiar privado com criptografia E2EE",
-    meta_desc: "App Android privado e leve (~1,8 MB) para compartilhar a localização familiar ao vivo com criptografia AES-256-GCM no seu próprio servidor gratuito em Cloudflare Workers + D1.",
+    meta_desc: "App Android privado e leve (1,9 MB) para compartilhar a localização familiar ao vivo com criptografia AES-256-GCM no seu próprio servidor gratuito em Cloudflare Workers + D1.",
 
     aria_nav: "Navegação principal",
     aria_lang_btn: "Mudar idioma",
@@ -329,7 +329,7 @@ window.SURICATA_I18N = {
     nav_download: "Baixar",
     nav_cta: "Baixar v1.4.0",
 
-    hero_pill: "v1.4.0 · Android 7.0+ · 2,0 MB · PIN + Chat E2EE · 4 idiomas",
+    hero_pill: "v1.4.0 · Android 7.0+ · 1,9 MB · PIN + Chat E2EE · 4 idiomas",
     hero_h1: 'Seu mapa familiar privado, <span class="resaltado">criptografado de ponta a ponta.</span>',
     hero_lead: 'Compartilhe a localização ao vivo com sua família no seu próprio servidor gratuito em <strong>Cloudflare Workers + D1</strong>. Sem VPN, sem assinaturas e sem que mais ninguém leia nomes, avatares ou coordenadas.',
     hero_btn_apk: "⬇ Baixar APK (v1.4.0)",
@@ -383,7 +383,7 @@ window.SURICATA_I18N = {
 
     feat_eyebrow: "Funcionalidades",
     feat_h2: "Tudo o que sua família precisa para se localizar, sem complicação",
-    feat_desc: "Um único APK nativo de ~1,9 MB em Kotlin puro: rápido, econômico em bateria, com chat E2EE, multi-idioma e sob seu controle total.",
+    feat_desc: "Um único APK nativo de 1,9 MB em Kotlin puro: rápido, econômico em bateria, com chat E2EE, multi-idioma e sob seu controle total.",
     feat1_t: "Mapa ao vivo + bolha de status",
     feat1_p: "Mapa OpenStreetMap em tela cheia (15 s), bolha de até 60 caracteres sobre seu pin, chips rápidos por membro, modo pausado e abertura no Google Maps ou OSM.",
     feat2_t: "Chat em grupo e privado 1 a 1 (ECDH)",
@@ -445,7 +445,7 @@ window.SURICATA_I18N = {
     dl_s1: 'Baixe e instale <code>SuricataFamily-v1.4.0.apk</code> (Android 7.0+).',
     dl_s2: 'No celular do Admin (com uma conta gratuita da Cloudflare), implante seu Worker em 1 toque com o assistente pré-configurado e toque em <strong>Criar família</strong>.',
     dl_s3: 'Escaneie o QR nos outros celulares em <strong>Conexão → Entrar em uma família</strong>.',
-    dl_meta: "2,0 MB · Android 7.0+ · ES/EN/PT/FR",
+    dl_meta: "1,9 MB · Android 7.0+ · ES/EN/PT/FR",
     dl_btn_apk: "⬇ Baixar APK v1.4.0",
     dl_btn_notes: "Ver notas da versão no GitHub",
     dl_note: "Se você já tem uma versão anterior (1.3.0, 1.2.0, 1.1.0 ou 1.0.0), instale por cima sem desinstalar para manter sua sessão e chaves.",
@@ -470,7 +470,7 @@ window.SURICATA_I18N = {
 
   fr: {
     meta_title: "Suricata Family — Carte familiale privée chiffrée de bout en bout",
-    meta_desc: "Application Android privée et légère (~1,8 Mo) pour partager la position familiale en direct avec chiffrement AES-256-GCM sur votre propre serveur gratuit Cloudflare Workers + D1.",
+    meta_desc: "Application Android privée et légère (1,9 Mo) pour partager la position familiale en direct avec chiffrement AES-256-GCM sur votre propre serveur gratuit Cloudflare Workers + D1.",
 
     aria_nav: "Navigation principale",
     aria_lang_btn: "Changer de langue",
@@ -485,7 +485,7 @@ window.SURICATA_I18N = {
     nav_download: "Télécharger",
     nav_cta: "Télécharger v1.4.0",
 
-    hero_pill: "v1.4.0 · Android 7.0+ · 2,0 Mo · PIN + Chat E2EE · 4 langues",
+    hero_pill: "v1.4.0 · Android 7.0+ · 1,9 Mo · PIN + Chat E2EE · 4 langues",
     hero_h1: 'Votre carte familiale privée, <span class="resaltado">chiffrée de bout en bout.</span>',
     hero_lead: 'Partagez la position en direct avec votre famille sur votre propre serveur gratuit <strong>Cloudflare Workers + D1</strong>. Sans VPN, sans abonnement, et personne d\'autre ne peut lire les noms, avatars ou coordonnées.',
     hero_btn_apk: "⬇ Télécharger l'APK (v1.4.0)",
@@ -539,7 +539,7 @@ window.SURICATA_I18N = {
 
     feat_eyebrow: "Fonctionnalités",
     feat_h2: "Tout le nécessaire pour se retrouver en famille, sans complexité",
-    feat_desc: "Un seul APK natif d'environ 1,9 Mo en Kotlin pur : rapide, économe en batterie, avec chat E2EE, multilingue et entièrement sous votre contrôle.",
+    feat_desc: "Un seul APK natif de 1,9 Mo en Kotlin pur : rapide, économe en batterie, avec chat E2EE, multilingue et entièrement sous votre contrôle.",
     feat1_t: "Carte en direct + bulle de statut",
     feat1_p: "Carte OpenStreetMap plein écran (15 s), bulle de 60 caractères max au-dessus de votre pin, puces rapides, mode pause et ouverture dans Google Maps ou OSM.",
     feat2_t: "Chat de groupe et privé 1 à 1 (ECDH)",
@@ -601,7 +601,7 @@ window.SURICATA_I18N = {
     dl_s1: 'Téléchargez et installez <code>SuricataFamily-v1.4.0.apk</code> (Android 7.0+).',
     dl_s2: 'Sur le téléphone de l\'Admin (avec un compte gratuit Cloudflare), déployez votre Worker en 1 geste avec l\'assistant préconfiguré puis touchez <strong>Créer une famille</strong>.',
     dl_s3: 'Scannez le QR depuis les autres téléphones dans <strong>Connexion → Rejoindre une famille</strong>.',
-    dl_meta: "2,0 Mo · Android 7.0+ · ES/EN/PT/FR",
+    dl_meta: "1,9 Mo · Android 7.0+ · ES/EN/PT/FR",
     dl_btn_apk: "⬇ Télécharger l'APK v1.4.0",
     dl_btn_notes: "Voir les notes de version sur GitHub",
     dl_note: "Si vous avez déjà une version précédente (1.3.0, 1.2.0, 1.1.0 ou 1.0.0), installez-la par-dessus sans désinstaller pour conserver votre session et vos clés.",

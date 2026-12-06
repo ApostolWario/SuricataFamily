@@ -13,7 +13,7 @@
 [![Cifrado E2EE](https://img.shields.io/badge/E2EE-AES--256--GCM-5CE6A0?logo=letsencrypt&logoColor=white&style=flat-square)](docs/ARQUITECTURA.md)
 [![Web oficial](https://img.shields.io/badge/Web-GitHub%20Pages-8344F2?logo=githubpages&logoColor=white&style=flat-square)](https://apostolwario.github.io/SuricataFamily/)
 
-Aplicación Android privada y ligera (~2 MB) para compartir la ubicación en vivo entre los miembros de tu familia en un mapa interactivo, con **cifrado de extremo a extremo (AES-256-GCM)** sobre tu propio servidor gratuito en **Cloudflare Workers + D1**.
+Aplicación Android privada y ligera (1,9 MB) para compartir la ubicación en vivo entre los miembros de tu familia en un mapa interactivo, con **cifrado de extremo a extremo (AES-256-GCM)** sobre tu propio servidor gratuito en **Cloudflare Workers + D1**.
 
 Sin VPN, sin suscripciones y sin librerías nativas. **Requisito básico:** contar con una **cuenta gratuita de Cloudflare** (sin tarjeta; solo la necesita quien actúa como Admin — los demás miembros se unen escaneando el QR sin crear cuenta).
 
