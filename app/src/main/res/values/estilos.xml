@@ -11,9 +11,25 @@
         <item name="android:textColorPrimary">@color/tinta</item>
         <item name="android:textColorSecondary">@color/tinta_suave</item>
         <item name="android:textColorHint">@color/tinta_suave</item>
+        <item name="android:alertDialogTheme">@style/Tema.DialogoSuricata</item>
+    </style>
+
+    <style name="Tema.DialogoSuricata" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/fondo_tarjeta</item>
+        <item name="android:colorPrimary">@color/violeta</item>
+        <item name="android:colorAccent">@color/menta_neon</item>
+        <item name="android:textColorPrimary">@color/tinta</item>
+        <item name="android:textColorSecondary">@color/tinta_suave</item>
+        <item name="android:textColorHint">@color/tinta_suave</item>
     </style>
 
     <style name="Tema.Suricata" parent="Tema.Servidor" />
+
+    <style name="Tema.Splash" parent="Tema.Servidor">
+        <item name="android:windowBackground">@color/fondo_oscuro_profundo</item>
+        <item name="android:statusBarColor">@color/fondo_oscuro_profundo</item>
+        <item name="android:navigationBarColor">@color/fondo_oscuro_profundo</item>
+    </style>
 
     <style name="Tema.Transparente" parent="@android:style/Theme.Translucent.NoTitleBar">
         <item name="android:windowIsTranslucent">true</item>

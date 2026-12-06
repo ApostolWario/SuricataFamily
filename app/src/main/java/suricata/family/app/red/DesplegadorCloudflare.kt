@@ -36,11 +36,13 @@ object DesplegadorCloudflare {
     const val NOMBRE_WORKER_DEFECTO = "suricata-family-worker"
     const val NOMBRE_DB_DEFECTO = "suricata-family-db"
     const val URL_PANEL_TOKENS = "https://dash.cloudflare.com/profile/api-tokens"
+    const val URL_CREAR_TOKEN_PREFILL =
+        "https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22d1%22%2C%22type%22%3A%22edit%22%7D%5D&accountId=%2A&name=Suricata+Family"
 
     enum class PasoWizard(val indice: Int, val titulo: String) {
         TOKEN_Y_CUENTA(0, "Verificar API Token y cuenta"),
         BASE_D1(1, "Crear o reutilizar base de datos D1"),
-        ESQUEMA_SQL(2, "Aplicar esquema SQL (families, members, invites)"),
+        ESQUEMA_SQL(2, "Aplicar esquema SQL (families, members, invites, messages)"),
         SUBDOMINIO(3, "Comprobar subdominio workers.dev"),
         DESPLEGAR_WORKER(4, "Desplegar Worker con binding DB"),
         VERIFICAR_SALUD(5, "Activar ruta HTTPS y comprobar /api/health")

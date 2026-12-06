@@ -36,6 +36,7 @@ object GestorInicioAutomatico {
 
     private const val REQ_ALARMA_RECUPERACION = 7409
     private const val INTERVALO_VIGILANCIA_MS = 15L * 60L * 1000L
+    private const val INTERVALO_SONDEO_SILENCIOSO_MS = 3L * 60L * 1000L
     private const val RETARDO_RECUPERACION_JOB_MS = 2_000L
     private const val LIMITE_RECUPERACION_JOB_MS = 8_000L
     private const val RETARDO_ALARMA_RECUPERACION_MS = 4_000L
@@ -57,6 +58,16 @@ object GestorInicioAutomatico {
         if (!prefs.iniciarConSistema || !prefs.servicioActivo || !prefs.tieneFamiliaConfigurada()) return
 
         programarVigilanciaPeriodica(appCtx)
+
+        // Modo silencioso por defecto: sin Foreground Service ni notificación fija "Suricata Family activo".
+        if (!prefs.servicioPrimerPlanoPersistente) {
+            if (ServicioInicioCliente.estaEnEjecucion()) {
+                detenerSoloServicioPrimerPlano(appCtx)
+            }
+            programarSondeoSilencioso(appCtx)
+            arrancarComponentesRedEnFondo(appCtx)
+            return
+        }
 
         val puedeIniciarFgs = forzarServicioPrimerPlano ||
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
@@ -86,6 +97,16 @@ object GestorInicioAutomatico {
         if (!prefs.iniciarConSistema || !prefs.servicioActivo || !prefs.tieneFamiliaConfigurada()) return
 
         programarVigilanciaPeriodica(appCtx)
+
+        if (!prefs.servicioPrimerPlanoPersistente) {
+            if (ServicioInicioCliente.estaEnEjecucion()) {
+                detenerSoloServicioPrimerPlano(appCtx)
+            }
+            programarSondeoSilencioso(appCtx)
+            arrancarComponentesRedEnFondo(appCtx)
+            return
+        }
+
         val servicioOk = intentarIniciarServicio(appCtx, origen)
         if (!servicioOk) {
             arrancarComponentesRedEnFondo(appCtx)
@@ -99,6 +120,19 @@ object GestorInicioAutomatico {
                 "INICIO",
                 "$origen: Suricata Family iniciado automáticamente."
             )
+        }
+    }
+
+    /**
+     * Detiene únicamente el servicio en primer plano (y elimina su notificación fija),
+     * manteniendo la sincronización silenciosa programada si sigue activa.
+     */
+    fun detenerSoloServicioPrimerPlano(context: Context) {
+        val appCtx = context.applicationContext
+        ServicioInicioCliente.marcarDetencionIntencional(true)
+        try {
+            appCtx.stopService(Intent(appCtx, ServicioInicioCliente::class.java))
+        } catch (_: Exception) {
         }
     }
 
@@ -183,29 +217,52 @@ object GestorInicioAutomatico {
         }
     }
 
-    fun arrancarComponentesRedEnFondo(context: Context) {
+    fun arrancarComponentesRedEnFondo(context: Context, alTerminar: (() -> Unit)? = null) {
         val appCtx = context.applicationContext
         val prefs = PreferenciasSeguras(appCtx)
-        if (!prefs.servicioActivo || !prefs.tieneFamiliaConfigurada()) return
+        if (!prefs.servicioActivo || !prefs.tieneFamiliaConfigurada()) {
+            alTerminar?.invoke()
+            return
+        }
 
         ejecutorFondo.execute {
             try {
-                if (prefs.compartirUbicacionConServidor && UbicacionLocal.tienePermisoUbicacion(appCtx)) {
-                    ClienteNubeSuricata.publicarUbicacionActual(appCtx, forzarSinValidarCompartir = false)
+                try {
+                    if (prefs.compartirUbicacionConServidor && UbicacionLocal.tienePermisoUbicacion(appCtx)) {
+                        ClienteNubeSuricata.publicarUbicacionActual(appCtx, forzarSinValidarCompartir = false)
+                    }
+                } catch (_: Exception) {
                 }
-            } catch (_: Exception) {
-            }
-            try {
-                ClienteNubeSuricata.obtenerUbicacionesFamilia(appCtx)
-            } catch (_: Exception) {
-            }
-            try {
-                val nuevos = ClienteNubeSuricata.sincronizarMensajesChat(appCtx)
-                if (nuevos.isNotEmpty()) {
-                    NotificadorChat.notificarNuevosMensajes(appCtx, nuevos)
+                try {
+                    ClienteNubeSuricata.obtenerUbicacionesFamilia(appCtx)
+                } catch (_: Exception) {
                 }
-            } catch (_: Exception) {
+                try {
+                    val nuevos = ClienteNubeSuricata.sincronizarMensajesChat(appCtx)
+                    if (nuevos.isNotEmpty()) {
+                        NotificadorChat.notificarNuevosMensajes(appCtx, nuevos)
+                    }
+                } catch (_: Exception) {
+                }
+            } finally {
+                try {
+                    alTerminar?.invoke()
+                } catch (_: Exception) {
+                }
             }
+        }
+    }
+
+    fun programarSondeoSilencioso(context: Context) {
+        val appCtx = context.applicationContext
+        val prefs = PreferenciasSeguras(appCtx)
+        if (!prefs.iniciarConSistema || !prefs.servicioActivo || !prefs.tieneFamiliaConfigurada()) return
+        val am = appCtx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val disparo = SystemClock.elapsedRealtime() + INTERVALO_SONDEO_SILENCIOSO_MS
+        val pi = crearPendingIntentRecuperacion(appCtx)
+        try {
+            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, disparo, pi)
+        } catch (_: Exception) {
         }
     }
 
@@ -252,13 +309,17 @@ object GestorInicioAutomatico {
         if (!prefs.servicioActivo || !prefs.tieneFamiliaConfigurada()) {
             return "En pausa · Configura una familia y activa el servicio en Conexión."
         }
-        val servicio = if (ServicioInicioCliente.estaEnEjecucion()) "Servicio activo" else "Vigilancia lista"
-        val watchdog = if (estaVigilanciaProgramada(appCtx)) "recuperación armada" else "programando recuperación"
+        val modo = when {
+            prefs.servicioPrimerPlanoPersistente && ServicioInicioCliente.estaEnEjecucion() -> "Modo continuo 60 s activo"
+            prefs.servicioPrimerPlanoPersistente -> "Modo continuo listo"
+            else -> "Sincronización silenciosa (sin notificación fija)"
+        }
+        val watchdog = if (estaVigilanciaProgramada(appCtx)) "vigilancia armada" else "programando vigilancia"
         val bateriaOk = GestorPermisosAlmacenamiento.estaBateriaSinRestricciones(appCtx)
         return if (bateriaOk) {
-            "$servicio · $watchdog · Batería sin restricciones ✓"
+            "$modo · $watchdog · Batería sin restricciones ✓"
         } else {
-            "$servicio · $watchdog · Recomendado: desactivar optimización de batería y permitir inicio automático."
+            "$modo · $watchdog · Recomendado: desactivar optimización de batería."
         }
     }
 

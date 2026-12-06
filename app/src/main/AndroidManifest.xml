@@ -42,15 +42,29 @@
         android:theme="@style/Tema.Suricata"
         android:usesCleartextTraffic="false">
 
-        <!-- Actividad principal: launcher y deep link suricata://join?... -->
+        <!-- Pantalla Splash con logo de Suricata Family (punto de entrada del launcher) -->
         <activity
-            android:name=".ActividadPrincipal"
+            android:name=".ActividadSplash"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:noHistory="true"
+            android:theme="@style/Tema.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+
+        <!-- Protección de acceso mediante PIN de 4 dígitos (PBKDF2-HMAC-SHA256) -->
+        <activity
+            android:name=".seguridad.ActividadBloqueoPin"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- Actividad principal: panel familiar y deep link suricata://join?... -->
+        <activity
+            android:name=".ActividadPrincipal"
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

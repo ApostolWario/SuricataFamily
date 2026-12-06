@@ -13,9 +13,9 @@
 [![Cifrado E2EE](https://img.shields.io/badge/E2EE-AES--256--GCM-5CE6A0?logo=letsencrypt&logoColor=white&style=flat-square)](docs/ARQUITECTURA.md)
 [![Web oficial](https://img.shields.io/badge/Web-GitHub%20Pages-8344F2?logo=githubpages&logoColor=white&style=flat-square)](https://apostolwario.github.io/SuricataFamily/)
 
-Aplicación Android privada y ligera (~1,8 MB) para compartir la ubicación en vivo entre los miembros de tu familia en un mapa interactivo, con **cifrado de extremo a extremo (AES-256-GCM)** sobre tu propio servidor gratuito en **Cloudflare Workers + D1**.
+Aplicación Android privada y ligera (~2 MB) para compartir la ubicación en vivo entre los miembros de tu familia en un mapa interactivo, con **cifrado de extremo a extremo (AES-256-GCM)** sobre tu propio servidor gratuito en **Cloudflare Workers + D1**.
 
-Sin VPN, sin cuentas de terceros, sin librerías nativas y sin suscripciones.
+Sin VPN, sin suscripciones y sin librerías nativas. **Requisito básico:** contar con una **cuenta gratuita de Cloudflare** (sin tarjeta; solo la necesita quien actúa como Admin — los demás miembros se unen escaneando el QR sin crear cuenta).
 
 ## Funcionalidades principales
 
@@ -24,7 +24,9 @@ Sin VPN, sin cuentas de terceros, sin librerías nativas y sin suscripciones.
 - **Avatares personalizables (E2EE)**: iniciales personalizadas, cualquier emoji o foto de la galería con colores libres de fondo y borde (paleta, deslizadores RGB y `#Hex`), sincronizados cifrados con la familia y personalizables también por miembro.
 - **Cifrado de conocimiento cero**: nombres, avatares, burbujas de estado, mensajes de chat y coordenadas se cifran exclusivamente en el teléfono (`AES-256-GCM` / `ECDH P-256`, claves protegidas en `AndroidKeyStore`). El servidor nunca recibe las claves.
 - **Invitaciones de un solo uso**: roles automáticos (**Admin** / **Cliente**), códigos QR y enlaces `suricata://join` (o tokens `SURICATA1-…`) válidos durante 15 minutos y para un único uso.
-- **Segundo plano, widget y respaldo**: publicación periódica en segundo plano, widget de escritorio **Familia en línea**, estado del servidor en vivo en **Ajustes** y copias de seguridad cifradas `.suricatabak`.
+- **Asistente Cloudflare en 1 toque**: genera el API Token preconfigurado con los 3 permisos ya marcados (`Workers Scripts`, `D1`, `Account Settings`), lo pega automáticamente al volver del navegador, despliega Worker + D1 en segundos y ofrece acceso directo para revocar el token temporal al terminar.
+- **Protección con PIN y splash de Suricata**: bloqueo opcional con PIN de 4 dígitos (`PBKDF2-HMAC-SHA256`, `FLAG_SECURE` y auto-bloqueo al volver de segundo plano) más pantalla de inicio con el logo de Suricata.
+- **Segundo plano silencioso, widget y respaldo**: sincronización silenciosa por defecto sin notificación fija (con modo continuo de 60 s opcional en Ajustes), widget **Familia en línea**, estado del servidor en vivo y copias de seguridad cifradas `.suricatabak`.
 - **Multi-idioma nativo**: soporte integrado para **Español, English, Português y Français** con detección automática del sistema y cambio instantáneo en **Ajustes → Aplicación → Idioma** (y ajustes por app en Android 13+).
 
 ## Documentación
@@ -34,8 +36,10 @@ Sin VPN, sin cuentas de terceros, sin librerías nativas y sin suscripciones.
 
 ## Inicio rápido
 
+> **Requisito básico:** tener una **cuenta gratuita de Cloudflare** ([dash.cloudflare.com](https://dash.cloudflare.com), sin tarjeta de crédito). Solo el **Admin** que despliega el servidor la necesita; el resto de la familia se une escaneando el QR.
+
 1. Descarga e instala el APK desde [GitHub Releases](https://github.com/ApostolWario/SuricataFamily/releases/latest) (Android 7.0+).
-2. En el primer teléfono: abre **Conexión** → pulsa **Asistente automático Cloudflare (API Token)** para crear tu base D1 y desplegar el Worker automáticamente en segundos *(o despliega manualmente siguiendo el [Manual de Cloudflare](docs/MANUAL_CLOUDFLARE.md))*.
+2. En el primer teléfono (Admin): abre **Conexión** → pulsa **Asistente automático Cloudflare (API Token)** → toca **⚡ Crear API Token preconfigurado ↗** (Cloudflare abre los 3 permisos ya marcados), copia el token y vuelve a la app: se pegará automáticamente para desplegar Worker + D1 en segundos *(o despliega manualmente siguiendo el [Manual de Cloudflare](docs/MANUAL_CLOUDFLARE.md))*.
 3. Pulsa **Crear familia (Admin)** y genera una invitación QR.
 4. En los demás teléfonos: abre **Conexión → Unirse a una familia** y escanea el QR generado por el Admin.
 

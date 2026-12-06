@@ -51,7 +51,7 @@ class ServicioInicioCliente : Service() {
         }
 
         val prefs = PreferenciasSeguras(this)
-        if (!prefs.iniciarConSistema || !prefs.servicioActivo || !prefs.tieneFamiliaConfigurada()) {
+        if (!prefs.iniciarConSistema || !prefs.servicioActivo || !prefs.tieneFamiliaConfigurada() || !prefs.servicioPrimerPlanoPersistente) {
             detencionIntencional.set(true)
             stopSelf()
             return START_NOT_STICKY
@@ -75,7 +75,7 @@ class ServicioInicioCliente : Service() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
         val prefs = PreferenciasSeguras(this)
-        if (!detencionIntencional.get() && prefs.iniciarConSistema && prefs.servicioActivo && prefs.tieneFamiliaConfigurada()) {
+        if (!detencionIntencional.get() && prefs.iniciarConSistema && prefs.servicioActivo && prefs.tieneFamiliaConfigurada() && prefs.servicioPrimerPlanoPersistente) {
             GestorInicioAutomatico.programarVigilanciaPeriodica(this)
             GestorInicioAutomatico.programarRecuperacionRapida(this, incluirAlarma = true)
         }
@@ -87,7 +87,7 @@ class ServicioInicioCliente : Service() {
         detenerCicloPeriodico()
         if (!detencionIntencional.get()) {
             val prefs = PreferenciasSeguras(this)
-            if (prefs.iniciarConSistema && prefs.servicioActivo && prefs.tieneFamiliaConfigurada()) {
+            if (prefs.iniciarConSistema && prefs.servicioActivo && prefs.tieneFamiliaConfigurada() && prefs.servicioPrimerPlanoPersistente) {
                 GestorInicioAutomatico.programarVigilanciaPeriodica(this)
                 GestorInicioAutomatico.programarRecuperacionRapida(this, incluirAlarma = true)
             }
@@ -104,7 +104,8 @@ class ServicioInicioCliente : Service() {
         exec.scheduleWithFixedDelay(
             {
                 val prefs = PreferenciasSeguras(applicationContext)
-                if (!prefs.servicioActivo || !prefs.tieneFamiliaConfigurada()) {
+                if (!prefs.servicioActivo || !prefs.tieneFamiliaConfigurada() || !prefs.servicioPrimerPlanoPersistente) {
+                    detencionIntencional.set(true)
                     stopSelf()
                     return@scheduleWithFixedDelay
                 }
@@ -242,6 +243,14 @@ class ServicioVigilanciaCliente : JobService() {
             return false
         }
 
+        if (!prefs.servicioPrimerPlanoPersistente) {
+            GestorInicioAutomatico.programarSondeoSilencioso(applicationContext)
+            GestorInicioAutomatico.arrancarComponentesRedEnFondo(applicationContext) {
+                jobFinished(params, false)
+            }
+            return true
+        }
+
         val origen = if (params?.jobId == GestorInicioAutomatico.JOB_ID_RECUPERACION_RAPIDA) {
             "Recuperación tras cierre"
         } else {
@@ -267,6 +276,23 @@ class ServicioVigilanciaCliente : JobService() {
 class ReceptorRecuperacionCliente : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != GestorInicioAutomatico.ACCION_RECUPERAR_CLIENTE) return
-        GestorInicioAutomatico.alRecibirEventoSistema(context, "Recuperación automática")
+        val appCtx = context.applicationContext
+        val prefs = PreferenciasSeguras(appCtx)
+        if (!prefs.iniciarConSistema || !prefs.servicioActivo || !prefs.tieneFamiliaConfigurada()) return
+
+        if (!prefs.servicioPrimerPlanoPersistente) {
+            val pending = goAsync()
+            GestorInicioAutomatico.programarVigilanciaPeriodica(appCtx)
+            GestorInicioAutomatico.programarSondeoSilencioso(appCtx)
+            GestorInicioAutomatico.arrancarComponentesRedEnFondo(appCtx) {
+                try {
+                    pending.finish()
+                } catch (_: Exception) {
+                }
+            }
+            return
+        }
+
+        GestorInicioAutomatico.alRecibirEventoSistema(appCtx, "Recuperación automática")
     }
 }

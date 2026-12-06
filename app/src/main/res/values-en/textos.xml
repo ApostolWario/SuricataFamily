@@ -121,6 +121,7 @@
     <string name="ajustes_bateria_restringida">Battery: optimized by Android (tap to remove restrictions)</string>
     <string name="ajustes_btn_sin_restricciones">Unrestricted</string>
     <string name="ajustes_sw_inicio_auto">Auto-start in background</string>
+    <string name="ajustes_sw_modo_continuo">Continuous 60s mode (shows ongoing notification)</string>
     <string name="ajustes_inicio_listo">Service ready</string>
     <string name="ajustes_btn_inicio_fabricante">Auto-start settings</string>
     <string name="ajustes_respaldo_titulo">Encrypted backup</string>
@@ -208,9 +209,13 @@
 
     <!-- Cloudflare Wizard -->
     <string name="wizard_titulo">Cloudflare Workers + D1 Wizard</string>
-    <string name="wizard_permisos_titulo">Required API Token permissions (free tier)</string>
-    <string name="wizard_permisos_detalle">1. Account · Workers Scripts · Edit\n2. Account · D1 · Edit (or Write)\n3. Account · Account Settings · Read (optional if you paste Account ID)</string>
-    <string name="wizard_btn_abrir_tokens">Create API Token in Cloudflare ↗</string>
+    <string name="wizard_permisos_titulo">Quick API Token setup (free tier)</string>
+    <string name="wizard_permisos_detalle">1. Tap the button: Cloudflare opens with all 3 permissions pre-selected (Workers Scripts, D1, Account Settings).\n2. Tap “Continue to summary” → “Create Token” → “Copy”.\n3. Return here: it auto-pastes (or tap “Paste”).</string>
+    <string name="wizard_btn_abrir_tokens">⚡ Create pre-configured API Token ↗</string>
+    <string name="wizard_btn_pegar">Paste</string>
+    <string name="wizard_token_pegado">API Token pasted from clipboard</string>
+    <string name="wizard_portapapeles_vacio">No valid API Token found in clipboard.</string>
+    <string name="wizard_btn_eliminar_token">Delete temporary token in Cloudflare ↗</string>
     <string name="wizard_lbl_token">Cloudflare API Token</string>
     <string name="wizard_hint_token">Paste your Cloudflare API Token here</string>
     <string name="wizard_btn_ver">Show</string>
@@ -267,4 +272,35 @@
     <string name="chat_error_envio">Could not send message.</string>
     <string name="chat_notif_canal">Chat messages</string>
     <string name="chat_notif_canal_desc">Notifications for new family and private chat messages.</string>
+
+    <!-- Splash and PIN access protection -->
+    <string name="splash_subtitulo">Private family map · E2EE</string>
+    <string name="ajustes_pin_titulo">PIN lock</string>
+    <string name="ajustes_pin_sw">Require PIN to open the app</string>
+    <string name="ajustes_pin_estado_activo">Active · Your 4-digit PIN is required when opening or returning to the app.</string>
+    <string name="ajustes_pin_estado_inactivo">Off · Anyone with the unlocked phone can open the app.</string>
+    <string name="ajustes_pin_btn_cambiar">Change PIN</string>
+    <string name="pin_titulo_desbloquear">Unlock Suricata Family</string>
+    <string name="pin_subtitulo_desbloquear">Enter your 4-digit PIN to continue.</string>
+    <string name="pin_titulo_crear">Create access PIN</string>
+    <string name="pin_subtitulo_crear">Choose a 4-digit PIN to protect the app.</string>
+    <string name="pin_titulo_confirmar">Confirm PIN</string>
+    <string name="pin_subtitulo_confirmar">Re-enter the same 4-digit PIN.</string>
+    <string name="pin_titulo_cambiar">Change PIN</string>
+    <string name="pin_subtitulo_actual_cambiar">Enter your current PIN first.</string>
+    <string name="pin_titulo_desactivar">Disable PIN</string>
+    <string name="pin_subtitulo_actual_desactivar">Enter your current PIN to turn off the lock.</string>
+    <string name="pin_error_incorrecto">Incorrect PIN. Try again.</string>
+    <string name="pin_error_no_coincide">PINs do not match. Start again.</string>
+    <string name="pin_error_espera">Too many attempts. Wait %1$d s.</string>
+    <string name="pin_toast_guardado">Access PIN saved</string>
+    <string name="pin_toast_desactivado">PIN lock disabled</string>
+
+    <!-- USDT Donation (OKX) -->
+    <string name="ajustes_btn_donar_usdt">💚 Donate USDT</string>
+    <string name="donar_usdt_titulo">Donate USDT</string>
+    <string name="donar_usdt_desc">If you find Suricata Family useful, you can support the project by sending USDT to this OKX wallet.</string>
+    <string name="donar_usdt_red">OKX Wallet · EVM Network (ERC-20 / BEP-20 / Polygon / Arbitrum)</string>
+    <string name="donar_usdt_btn_copiar">Copy address</string>
+    <string name="donar_usdt_copiado">USDT address copied to clipboard</string>
 </resources>

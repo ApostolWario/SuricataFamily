@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema.Splash" parent="Tema.Servidor">
+        <item name="android:windowBackground">@color/fondo_oscuro_profundo</item>
+        <item name="android:statusBarColor">@color/fondo_oscuro_profundo</item>
+        <item name="android:navigationBarColor">@color/fondo_oscuro_profundo</item>
+        <item name="android:windowSplashScreenBackground">@color/fondo_oscuro_profundo</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground_suricata</item>
+        <item name="android:windowSplashScreenAnimationDuration">200</item>
+    </style>
+</resources>

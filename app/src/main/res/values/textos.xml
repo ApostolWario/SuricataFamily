@@ -121,6 +121,7 @@
     <string name="ajustes_bateria_restringida">Batería: optimizada por Android (pulsa para quitar restricciones)</string>
     <string name="ajustes_btn_sin_restricciones">Sin restricciones</string>
     <string name="ajustes_sw_inicio_auto">Inicio automático en segundo plano</string>
+    <string name="ajustes_sw_modo_continuo">Modo continuo 60 s (muestra notificación fija)</string>
     <string name="ajustes_inicio_listo">Servicio listo</string>
     <string name="ajustes_btn_inicio_fabricante">Ajustes de inicio automático</string>
     <string name="ajustes_respaldo_titulo">Copia de seguridad cifrada</string>
@@ -208,9 +209,13 @@
 
     <!-- Asistente Cloudflare -->
     <string name="wizard_titulo">Asistente Cloudflare Workers + D1</string>
-    <string name="wizard_permisos_titulo">Permisos necesarios en tu API Token (capa gratuita)</string>
-    <string name="wizard_permisos_detalle">1. Account · Workers Scripts · Edit\n2. Account · D1 · Edit (o Write)\n3. Account · Account Settings · Read (opcional si pegas Account ID)</string>
-    <string name="wizard_btn_abrir_tokens">Crear API Token en Cloudflare ↗</string>
+    <string name="wizard_permisos_titulo">Generación rápida de API Token (capa gratuita)</string>
+    <string name="wizard_permisos_detalle">1. Pulsa el botón: Cloudflare abrirá los 3 permisos ya marcados (Workers Scripts, D1 y Account Settings).\n2. Toca «Continue to summary» → «Create Token» → «Copy».\n3. Vuelve aquí: se pegará automáticamente (o toca «Pegar»).</string>
+    <string name="wizard_btn_abrir_tokens">⚡ Crear API Token preconfigurado ↗</string>
+    <string name="wizard_btn_pegar">Pegar</string>
+    <string name="wizard_token_pegado">API Token pegado del portapapeles</string>
+    <string name="wizard_portapapeles_vacio">No se detectó un API Token válido en el portapapeles.</string>
+    <string name="wizard_btn_eliminar_token">Eliminar token temporal en Cloudflare ↗</string>
     <string name="wizard_lbl_token">API Token de Cloudflare</string>
     <string name="wizard_hint_token">Pega aquí tu Cloudflare API Token</string>
     <string name="wizard_btn_ver">Ver</string>
@@ -267,4 +272,35 @@
     <string name="chat_error_envio">No se pudo enviar el mensaje.</string>
     <string name="chat_notif_canal">Mensajes de chat</string>
     <string name="chat_notif_canal_desc">Avisos de nuevos mensajes en chats familiares y privados.</string>
+
+    <!-- Splash y protección de acceso por PIN -->
+    <string name="splash_subtitulo">Mapa familiar privado · E2EE</string>
+    <string name="ajustes_pin_titulo">Protección con PIN</string>
+    <string name="ajustes_pin_sw">Pedir PIN al abrir la app</string>
+    <string name="ajustes_pin_estado_activo">Activo · Se pedirá tu PIN de 4 dígitos al abrir o volver a la app.</string>
+    <string name="ajustes_pin_estado_inactivo">Desactivado · Cualquiera con el teléfono desbloqueado puede abrir la app.</string>
+    <string name="ajustes_pin_btn_cambiar">Cambiar PIN</string>
+    <string name="pin_titulo_desbloquear">Desbloquear Suricata Family</string>
+    <string name="pin_subtitulo_desbloquear">Introduce tu PIN de 4 dígitos para acceder.</string>
+    <string name="pin_titulo_crear">Crear PIN de acceso</string>
+    <string name="pin_subtitulo_crear">Elige un PIN de 4 dígitos para proteger la app.</string>
+    <string name="pin_titulo_confirmar">Confirmar PIN</string>
+    <string name="pin_subtitulo_confirmar">Vuelve a introducir el mismo PIN de 4 dígitos.</string>
+    <string name="pin_titulo_cambiar">Cambiar PIN</string>
+    <string name="pin_subtitulo_actual_cambiar">Introduce primero tu PIN actual.</string>
+    <string name="pin_titulo_desactivar">Desactivar PIN</string>
+    <string name="pin_subtitulo_actual_desactivar">Introduce tu PIN actual para quitar el bloqueo.</string>
+    <string name="pin_error_incorrecto">PIN incorrecto. Inténtalo de nuevo.</string>
+    <string name="pin_error_no_coincide">Los PIN no coinciden. Empieza de nuevo.</string>
+    <string name="pin_error_espera">Demasiados intentos. Espera %1$d s.</string>
+    <string name="pin_toast_guardado">PIN de acceso guardado</string>
+    <string name="pin_toast_desactivado">Protección con PIN desactivada</string>
+
+    <!-- Donación USDT (OKX) -->
+    <string name="ajustes_btn_donar_usdt">💚 Donar USDT</string>
+    <string name="donar_usdt_titulo">Donar USDT</string>
+    <string name="donar_usdt_desc">Si Suricata Family te resulta útil, puedes apoyar el proyecto enviando USDT a esta dirección de OKX.</string>
+    <string name="donar_usdt_red">Billetera OKX · Red EVM (ERC-20 / BEP-20 / Polygon / Arbitrum)</string>
+    <string name="donar_usdt_btn_copiar">Copiar dirección</string>
+    <string name="donar_usdt_copiado">Dirección USDT copiada al portapapeles</string>
 </resources>

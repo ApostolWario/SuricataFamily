@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -56,6 +57,7 @@ import suricata.family.app.red.InfoActualizacion
 import suricata.family.app.red.ProveedorQrServidor
 import suricata.family.app.red.QrVinculacion
 import suricata.family.app.red.UbicacionLocal
+import suricata.family.app.seguridad.ActividadBloqueoPin
 import suricata.family.app.seguridad.GestorPermisosAlmacenamiento
 import suricata.family.app.seguridad.GestorRespaldoServidor
 import suricata.family.app.seguridad.GestorVisibilidad
@@ -167,8 +169,12 @@ class ActividadPrincipal : Activity() {
     private lateinit var btnValidarBateriaRed: Button
     private lateinit var swNotificacionesChat: Switch
     private lateinit var swIniciarSistema: Switch
+    private lateinit var swModoContinuoPrimerPlano: Switch
     private lateinit var txtEstadoInicioAuto: TextView
     private lateinit var btnAjustesInicioAutoFabricante: Button
+    private lateinit var txtEstadoPinAcceso: TextView
+    private lateinit var swProteccionPin: Switch
+    private lateinit var btnCambiarPinAcceso: Button
     private lateinit var tarjetaRespaldoServidor: View
     private lateinit var btnExportarRespaldoServidor: Button
     private lateinit var btnRestaurarRespaldoServidor: Button
@@ -300,12 +306,19 @@ class ActividadPrincipal : Activity() {
         }
         capturarDeepLinkDespliegue(intent)
 
-        if (prefs.iniciarConSistema && prefs.servicioActivo && prefs.tieneFamiliaConfigurada() && !ServicioInicioCliente.estaEnEjecucion()) {
-            GestorInicioAutomatico.asegurarClienteActivo(
-                this,
-                "ActividadPrincipal",
-                forzarServicioPrimerPlano = true
-            )
+        if (!prefs.servicioPrimerPlanoPersistente && ServicioInicioCliente.estaEnEjecucion()) {
+            GestorInicioAutomatico.detenerSoloServicioPrimerPlano(this)
+        }
+        if (prefs.iniciarConSistema && prefs.servicioActivo && prefs.tieneFamiliaConfigurada()) {
+            val necesitaFgs = prefs.servicioPrimerPlanoPersistente && !ServicioInicioCliente.estaEnEjecucion()
+            val necesitaSilencioso = !prefs.servicioPrimerPlanoPersistente && !GestorInicioAutomatico.estaVigilanciaProgramada(this)
+            if (necesitaFgs || necesitaSilencioso) {
+                GestorInicioAutomatico.asegurarClienteActivo(
+                    this,
+                    "ActividadPrincipal",
+                    forzarServicioPrimerPlano = prefs.servicioPrimerPlanoPersistente
+                )
+            }
         }
 
         refrescarTodaLaInterfaz()
@@ -507,8 +520,12 @@ class ActividadPrincipal : Activity() {
         btnValidarBateriaRed = findViewById(R.id.btnValidarBateriaRed)
         swNotificacionesChat = findViewById(R.id.swNotificacionesChat)
         swIniciarSistema = findViewById(R.id.swIniciarSistema)
+        swModoContinuoPrimerPlano = findViewById(R.id.swModoContinuoPrimerPlano)
         txtEstadoInicioAuto = findViewById(R.id.txtEstadoInicioAuto)
         btnAjustesInicioAutoFabricante = findViewById(R.id.btnAjustesInicioAutoFabricante)
+        txtEstadoPinAcceso = findViewById(R.id.txtEstadoPinAcceso)
+        swProteccionPin = findViewById(R.id.swProteccionPin)
+        btnCambiarPinAcceso = findViewById(R.id.btnCambiarPinAcceso)
         tarjetaRespaldoServidor = findViewById(R.id.tarjetaRespaldoServidor)
         btnExportarRespaldoServidor = findViewById(R.id.btnExportarRespaldoServidor)
         btnRestaurarRespaldoServidor = findViewById(R.id.btnRestaurarRespaldoServidor)
@@ -849,10 +866,36 @@ class ActividadPrincipal : Activity() {
         swIniciarSistema.setOnCheckedChangeListener { _, isChecked ->
             if (ignorandoSwitches) return@setOnCheckedChangeListener
             prefs.iniciarConSistema = isChecked
+            swModoContinuoPrimerPlano.isEnabled = isChecked
             if (isChecked && prefs.servicioActivo && prefs.tieneFamiliaConfigurada()) {
-                GestorInicioAutomatico.asegurarClienteActivo(this, "Inicio automático activado", forzarServicioPrimerPlano = true)
+                GestorInicioAutomatico.asegurarClienteActivo(
+                    this,
+                    "Inicio automático activado",
+                    forzarServicioPrimerPlano = prefs.servicioPrimerPlanoPersistente
+                )
             } else if (!isChecked) {
                 GestorInicioAutomatico.detenerPorUsuario(this, cancelarVigilancia = true)
+            }
+            actualizarEstadoInicioAutomatico()
+        }
+
+        swModoContinuoPrimerPlano.setOnCheckedChangeListener { _, isChecked ->
+            if (ignorandoSwitches) return@setOnCheckedChangeListener
+            prefs.servicioPrimerPlanoPersistente = isChecked
+            if (isChecked) {
+                if (prefs.iniciarConSistema && prefs.servicioActivo && prefs.tieneFamiliaConfigurada()) {
+                    GestorInicioAutomatico.asegurarClienteActivo(
+                        this,
+                        "Modo continuo activado",
+                        forzarServicioPrimerPlano = true
+                    )
+                }
+            } else {
+                GestorInicioAutomatico.detenerSoloServicioPrimerPlano(this)
+                if (prefs.iniciarConSistema && prefs.servicioActivo && prefs.tieneFamiliaConfigurada()) {
+                    GestorInicioAutomatico.programarVigilanciaPeriodica(this)
+                    GestorInicioAutomatico.programarSondeoSilencioso(this)
+                }
             }
             actualizarEstadoInicioAutomatico()
         }
@@ -865,6 +908,25 @@ class ActividadPrincipal : Activity() {
                 "En «Batería» elige «Sin restricciones» y permite actividad en segundo plano."
             }
             Toast.makeText(this, aviso, Toast.LENGTH_LONG).show()
+        }
+
+        swProteccionPin.setOnCheckedChangeListener { _, isChecked ->
+            if (ignorandoSwitches) return@setOnCheckedChangeListener
+            // Revertir visualmente hasta que el flujo de PIN termine con éxito
+            ignorandoSwitches = true
+            swProteccionPin.isChecked = prefs.tienePinActivo
+            ignorandoSwitches = false
+
+            val modoPin = if (isChecked) {
+                ActividadBloqueoPin.MODO_CONFIGURAR
+            } else {
+                ActividadBloqueoPin.MODO_DESACTIVAR
+            }
+            startActivity(ActividadBloqueoPin.crearIntent(this, modoPin))
+        }
+
+        btnCambiarPinAcceso.setOnClickListener {
+            startActivity(ActividadBloqueoPin.crearIntent(this, ActividadBloqueoPin.MODO_CAMBIAR))
         }
 
         btnExportarRespaldoServidor.setOnClickListener { mostrarDialogoExportarRespaldoServidor() }
@@ -880,6 +942,7 @@ class ActividadPrincipal : Activity() {
         btnComprobarActualizaciones.setOnClickListener { comprobarActualizacionesAsync() }
         btnAbrirRepositorioGitHub.setOnClickListener { abrirRepositorioGitHub() }
         btnCambiarIdioma.setOnClickListener { mostrarDialogoSelectorIdioma() }
+        findViewById<Button>(R.id.btnDonarUsdt).setOnClickListener { mostrarDialogoDonarUsdt() }
         btnVerLicencia.setOnClickListener { mostrarDialogoLicencia() }
         btnComprobarServidor.setOnClickListener { sondearServidor(forzar = true) }
     }
@@ -892,6 +955,8 @@ class ActividadPrincipal : Activity() {
             swServicioRedActivo.isChecked = prefs.servicioActivo
             swNotificacionesChat.isChecked = prefs.notificacionesChatActivas
             swIniciarSistema.isChecked = prefs.iniciarConSistema
+            swModoContinuoPrimerPlano.isChecked = prefs.servicioPrimerPlanoPersistente
+            swModoContinuoPrimerPlano.isEnabled = prefs.iniciarConSistema
             val vActual = ComprobadorActualizaciones.obtenerVersionInstalada(this)
             txtVersionAppActual.text = getString(R.string.ajustes_version_instalada, vActual)
             actualizarEtiquetaIdioma()
@@ -908,24 +973,85 @@ class ActividadPrincipal : Activity() {
     private fun mostrarDialogoSelectorIdioma() {
         val codigos = GestorIdioma.CODIGOS_SOPORTADOS
         val etiquetaSistema = getString(R.string.ajustes_idioma_sistema)
-        val opciones = codigos.map { GestorIdioma.etiquetaNativa(it, etiquetaSistema) }.toTypedArray()
         val actual = GestorIdioma.obtenerCodigoGuardado(this)
-        val indiceActual = codigos.indexOf(actual).coerceAtLeast(0)
 
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.ajustes_idioma_dialogo_titulo))
-            .setSingleChoiceItems(opciones, indiceActual) { dialog, which ->
-                val elegido = codigos[which]
+        val vista = layoutInflater.inflate(R.layout.dialogo_selector_idioma, null)
+        val contenedor = vista.findViewById<LinearLayout>(R.id.contenedorOpcionesIdioma)
+        val btnCancelar = vista.findViewById<Button>(R.id.btnCancelarIdiomaDialogo)
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(vista)
+            .create()
+
+        val d = resources.displayMetrics.density
+        fun dp(v: Int): Int = (v * d).toInt()
+
+        for ((idx, codigo) in codigos.withIndex()) {
+            val seleccionado = codigo == actual
+            val etiqueta = GestorIdioma.etiquetaNativa(codigo, etiquetaSistema)
+
+            val fila = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(
+                    if (seleccionado) R.drawable.fondo_pill_estado_verde else R.drawable.fondo_input
+                )
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (idx > 0) topMargin = dp(8)
+                }
+            }
+
+            val indicador = View(this).apply {
+                setBackgroundResource(
+                    if (seleccionado) R.drawable.punto_pin_lleno else R.drawable.punto_pin_vacio
+                )
+                layoutParams = LinearLayout.LayoutParams(dp(14), dp(14))
+            }
+
+            val tvTexto = TextView(this).apply {
+                text = etiqueta
+                setTextColor(getColor(if (seleccionado) R.color.blanco else R.color.tinta))
+                textSize = 14f
+                if (seleccionado) setTypeface(null, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply { marginStart = dp(12) }
+            }
+
+            fila.addView(indicador)
+            fila.addView(tvTexto)
+
+            if (seleccionado) {
+                val tvCheck = TextView(this).apply {
+                    text = "✓"
+                    setTextColor(getColor(R.color.menta_neon))
+                    textSize = 15f
+                    setTypeface(null, Typeface.BOLD)
+                }
+                fila.addView(tvCheck)
+            }
+
+            fila.setOnClickListener {
                 dialog.dismiss()
-                if (elegido != actual) {
-                    GestorIdioma.guardarIdioma(applicationContext, elegido)
+                if (codigo != actual) {
+                    GestorIdioma.guardarIdioma(applicationContext, codigo)
                     WidgetServidorHosts.actualizarTodos(applicationContext)
                     intent?.putExtra(EXTRA_TAB_INICIAL, pestanaActual)
                     recreate()
                 }
             }
-            .setNegativeButton(getString(R.string.btn_cancelar), null)
-            .show()
+            contenedor.addView(fila)
+        }
+
+        btnCancelar.setOnClickListener { dialog.dismiss() }
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
     }
 
     private fun seleccionarPestana(tab: Int) {
@@ -1134,60 +1260,68 @@ class ActividadPrincipal : Activity() {
     // --- Burbuja de estado sobre el pin (máx. 60 caracteres) ---
 
     private fun mostrarDialogoBurbujaEstado() {
-        val d = resources.displayMetrics.density
-        val pad = (18 * d).toInt()
         val maxLen = PreferenciasSeguras.MAX_CARACTERES_BURBUJA
         val actual = prefs.mensajeBurbujaLocal
 
-        val cont = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, (10 * d).toInt(), pad, (4 * d).toInt())
+        val vista = layoutInflater.inflate(R.layout.dialogo_burbuja_pin, null)
+        val contenedorPreview = vista.findViewById<View>(R.id.contenedorPreviewBurbuja)
+        val txtPreview = vista.findViewById<TextView>(R.id.txtPreviewBurbujaDialogo)
+        val edt = vista.findViewById<EditText>(R.id.edtBurbujaDialogo)
+        val contador = vista.findViewById<TextView>(R.id.txtContadorBurbujaDialogo)
+        val btnBorrar = vista.findViewById<Button>(R.id.btnBorrarBurbujaDialogo)
+        val btnCancelar = vista.findViewById<Button>(R.id.btnCancelarBurbujaDialogo)
+        val btnGuardar = vista.findViewById<Button>(R.id.btnGuardarBurbujaDialogo)
+
+        edt.filters = arrayOf(InputFilter.LengthFilter(maxLen))
+        edt.setText(actual)
+        edt.setSelection(actual.length)
+
+        fun actualizarPreviewYContador(textoActual: String) {
+            val len = textoActual.length
+            contador.text = "$len/$maxLen"
+            contador.setTextColor(
+                getColor(if (len >= maxLen - 5) R.color.melocoton_acento else R.color.menta_neon)
+            )
+            val limpio = textoActual.trim()
+            if (limpio.isNotEmpty()) {
+                txtPreview.text = limpio
+                contenedorPreview.visibility = View.VISIBLE
+            } else {
+                contenedorPreview.visibility = View.GONE
+            }
         }
-        val desc = TextView(this).apply {
-            text = getString(R.string.burbuja_dialogo_desc)
-            setTextColor(getColor(R.color.tinta_suave))
-            textSize = 12f
-        }
-        val edt = EditText(this).apply {
-            hint = getString(R.string.burbuja_hint)
-            setText(actual)
-            setSelection(actual.length)
-            filters = arrayOf(InputFilter.LengthFilter(maxLen))
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            maxLines = 2
-        }
-        val contador = TextView(this).apply {
-            text = "${actual.length}/$maxLen"
-            setTextColor(getColor(R.color.menta_neon))
-            textSize = 11.5f
-            gravity = Gravity.END
-        }
+        actualizarPreviewYContador(actual)
+
         edt.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
-                val len = s?.length ?: 0
-                contador.text = "$len/$maxLen"
+                actualizarPreviewYContador(s?.toString().orEmpty())
             }
         })
-        cont.addView(desc)
-        cont.addView(edt)
-        cont.addView(contador)
 
-        val builder = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.burbuja_dialogo_titulo))
-            .setView(cont)
-            .setPositiveButton(getString(R.string.btn_guardar)) { _, _ ->
-                guardarBurbujaEstado(edt.text.toString())
-            }
-            .setNegativeButton(getString(R.string.btn_cancelar), null)
+        btnBorrar.visibility = if (actual.isNotBlank()) View.VISIBLE else View.GONE
 
-        if (actual.isNotBlank()) {
-            builder.setNeutralButton(getString(R.string.burbuja_btn_borrar)) { _, _ ->
-                guardarBurbujaEstado("")
-            }
+        val dialog = AlertDialog.Builder(this)
+            .setView(vista)
+            .create()
+
+        btnGuardar.setOnClickListener {
+            guardarBurbujaEstado(edt.text.toString())
+            dialog.dismiss()
         }
-        builder.show()
+        btnCancelar.setOnClickListener { dialog.dismiss() }
+        btnBorrar.setOnClickListener {
+            guardarBurbujaEstado("")
+            dialog.dismiss()
+        }
+
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        }
+        dialog.show()
+        edt.requestFocus()
     }
 
     private fun guardarBurbujaEstado(texto: String) {
@@ -1655,6 +1789,21 @@ class ActividadPrincipal : Activity() {
         btnValidarBateriaRed.visibility = if (bateriaOk) View.GONE else View.VISIBLE
         actualizarEstadoInicioAutomatico()
         actualizarEstadoUbicacionCliente()
+        actualizarEstadoPinAcceso()
+    }
+
+    private fun actualizarEstadoPinAcceso() {
+        val activo = prefs.tienePinActivo
+        ignorandoSwitches = true
+        try {
+            swProteccionPin.isChecked = activo
+        } finally {
+            ignorandoSwitches = false
+        }
+        txtEstadoPinAcceso.text = getString(
+            if (activo) R.string.ajustes_pin_estado_activo else R.string.ajustes_pin_estado_inactivo
+        )
+        btnCambiarPinAcceso.visibility = if (activo) View.VISIBLE else View.GONE
     }
 
     private fun actualizarEstadoInicioAutomatico() {
@@ -1844,64 +1993,67 @@ class ActividadPrincipal : Activity() {
     // --- Respaldo cifrado (.suricatabak) ---
 
     private fun mostrarDialogoExportarRespaldoServidor() {
-        val d = resources.displayMetrics.density
-        val pad = (18 * d).toInt()
-        val cont = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, (10 * d).toInt(), pad, (4 * d).toInt())
-        }
-        val info = TextView(this).apply {
-            text = "Elige una contraseña (mínimo 6 caracteres) para cifrar tu identidad Admin, URL del Worker y clave E2EE."
-            setTextColor(getColor(R.color.tinta_suave))
-            textSize = 12.5f
-        }
-        val edt1 = EditText(this).apply {
-            hint = "Contraseña del respaldo"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        val edt2 = EditText(this).apply {
-            hint = "Confirmar contraseña"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        cont.addView(info)
-        cont.addView(edt1)
-        cont.addView(edt2)
+        val vista = layoutInflater.inflate(R.layout.dialogo_respaldo_contrasena, null)
+        val txtTitulo = vista.findViewById<TextView>(R.id.txtTituloRespaldoDialogo)
+        val txtDesc = vista.findViewById<TextView>(R.id.txtDescRespaldoDialogo)
+        val edt1 = vista.findViewById<EditText>(R.id.edtPass1RespaldoDialogo)
+        val edt2 = vista.findViewById<EditText>(R.id.edtPass2RespaldoDialogo)
+        val txtError = vista.findViewById<TextView>(R.id.txtErrorRespaldoDialogo)
+        val btnCancelar = vista.findViewById<Button>(R.id.btnCancelarRespaldoDialogo)
+        val btnConfirmar = vista.findViewById<Button>(R.id.btnConfirmarRespaldoDialogo)
 
-        AlertDialog.Builder(this)
-            .setTitle("Exportar copia cifrada")
-            .setView(cont)
-            .setPositiveButton("Elegir ubicación") { _, _ ->
-                val p1 = edt1.text.toString()
-                val p2 = edt2.text.toString()
-                if (p1.length < 6) {
-                    Toast.makeText(this, "La contraseña debe tener al menos 6 caracteres.", Toast.LENGTH_LONG).show()
-                    return@setPositiveButton
-                }
-                if (p1 != p2) {
-                    Toast.makeText(this, "Las contraseñas no coinciden.", Toast.LENGTH_LONG).show()
-                    return@setPositiveButton
-                }
-                val sello = SimpleDateFormat("yyyyMMdd-HHmm", Locale.getDefault()).format(Date())
-                val nombre = "suricata-familia-$sello.suricatabak"
-                contrasenaExportarRespaldoPendiente = p1
-                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/octet-stream"
-                    putExtra(Intent.EXTRA_TITLE, nombre)
-                }
-                SesionBloqueo.iniciarFlujoExterno()
-                try {
-                    @Suppress("DEPRECATION")
-                    startActivityForResult(intent, REQ_EXPORTAR_RESPALDO_SERVIDOR)
-                } catch (_: Exception) {
-                    SesionBloqueo.finalizarFlujoExterno()
-                    val pass = contrasenaExportarRespaldoPendiente
-                    contrasenaExportarRespaldoPendiente = ""
-                    exportarRespaldoServidorEnCarpetaLocal(nombre, pass)
-                }
+        txtTitulo.text = "Exportar copia cifrada"
+        txtDesc.text = "Elige una contraseña (mínimo 6 caracteres) para cifrar tu identidad Admin, URL del Worker y clave E2EE."
+        edt1.hint = "Contraseña del respaldo"
+        edt2.hint = "Confirmar contraseña"
+        edt2.visibility = View.VISIBLE
+        btnConfirmar.text = "Elegir ubicación"
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(vista)
+            .create()
+
+        btnCancelar.setOnClickListener { dialog.dismiss() }
+        btnConfirmar.setOnClickListener {
+            val p1 = edt1.text.toString()
+            val p2 = edt2.text.toString()
+            if (p1.length < 6) {
+                txtError.text = "La contraseña debe tener al menos 6 caracteres."
+                txtError.visibility = View.VISIBLE
+                return@setOnClickListener
             }
-            .setNegativeButton("Cancelar", null)
-            .show()
+            if (p1 != p2) {
+                txtError.text = "Las contraseñas no coinciden."
+                txtError.visibility = View.VISIBLE
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            val sello = SimpleDateFormat("yyyyMMdd-HHmm", Locale.getDefault()).format(Date())
+            val nombre = "suricata-familia-$sello.suricatabak"
+            contrasenaExportarRespaldoPendiente = p1
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/octet-stream"
+                putExtra(Intent.EXTRA_TITLE, nombre)
+            }
+            SesionBloqueo.iniciarFlujoExterno()
+            try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(intent, REQ_EXPORTAR_RESPALDO_SERVIDOR)
+            } catch (_: Exception) {
+                SesionBloqueo.finalizarFlujoExterno()
+                val pass = contrasenaExportarRespaldoPendiente
+                contrasenaExportarRespaldoPendiente = ""
+                exportarRespaldoServidorEnCarpetaLocal(nombre, pass)
+            }
+        }
+
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        }
+        dialog.show()
+        edt1.requestFocus()
     }
 
     private fun exportarRespaldoServidorEnUri(uri: Uri, contrasena: String) {
@@ -1967,48 +2119,93 @@ class ActividadPrincipal : Activity() {
     }
 
     private fun mostrarDialogoContrasenaRestaurarServidor(uri: Uri) {
-        val d = resources.displayMetrics.density
-        val pad = (18 * d).toInt()
-        val cont = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, (10 * d).toInt(), pad, (4 * d).toInt())
-        }
-        val edt = EditText(this).apply {
-            hint = "Contraseña del respaldo"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        cont.addView(edt)
+        val vista = layoutInflater.inflate(R.layout.dialogo_respaldo_contrasena, null)
+        val txtTitulo = vista.findViewById<TextView>(R.id.txtTituloRespaldoDialogo)
+        val txtDesc = vista.findViewById<TextView>(R.id.txtDescRespaldoDialogo)
+        val edt = vista.findViewById<EditText>(R.id.edtPass1RespaldoDialogo)
+        val edt2 = vista.findViewById<EditText>(R.id.edtPass2RespaldoDialogo)
+        val txtError = vista.findViewById<TextView>(R.id.txtErrorRespaldoDialogo)
+        val btnCancelar = vista.findViewById<Button>(R.id.btnCancelarRespaldoDialogo)
+        val btnConfirmar = vista.findViewById<Button>(R.id.btnConfirmarRespaldoDialogo)
 
-        AlertDialog.Builder(this)
-            .setTitle("Restaurar copia cifrada")
-            .setView(cont)
-            .setPositiveButton("Restaurar") { _, _ ->
-                val pass = edt.text.toString()
-                if (pass.isEmpty()) return@setPositiveButton
-                btnRestaurarRespaldoServidor.isEnabled = false
-                ejecutor.execute {
-                    val res = try {
-                        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                            ?: throw IllegalStateException("No se pudo leer el archivo.")
-                        Result.success(GestorRespaldoServidor.restaurarDesdeBytes(applicationContext, bytes, pass))
-                    } catch (e: Exception) {
-                        Result.failure(e)
-                    }
-                    runOnUiThread {
-                        if (isFinishing || isDestroyed) return@runOnUiThread
-                        btnRestaurarRespaldoServidor.isEnabled = true
-                        res.onSuccess { r ->
-                            cargarValoresIniciales()
-                            refrescarTodaLaInterfaz()
-                            Toast.makeText(this, "Familia ${r.idFamilia} restaurada correctamente.", Toast.LENGTH_LONG).show()
-                        }.onFailure { err ->
-                            Toast.makeText(this, err.message ?: "No se pudo restaurar.", Toast.LENGTH_LONG).show()
-                        }
+        txtTitulo.text = "Restaurar copia cifrada"
+        txtDesc.text = "Introduce la contraseña con la que cifraste el archivo de respaldo."
+        edt.hint = "Contraseña del respaldo"
+        edt2.visibility = View.GONE
+        btnConfirmar.text = "Restaurar"
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(vista)
+            .create()
+
+        btnCancelar.setOnClickListener { dialog.dismiss() }
+        btnConfirmar.setOnClickListener {
+            val pass = edt.text.toString()
+            if (pass.isEmpty()) {
+                txtError.text = "Introduce la contraseña del respaldo."
+                txtError.visibility = View.VISIBLE
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            btnRestaurarRespaldoServidor.isEnabled = false
+            ejecutor.execute {
+                val res = try {
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IllegalStateException("No se pudo leer el archivo.")
+                    Result.success(GestorRespaldoServidor.restaurarDesdeBytes(applicationContext, bytes, pass))
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    btnRestaurarRespaldoServidor.isEnabled = true
+                    res.onSuccess { r ->
+                        cargarValoresIniciales()
+                        refrescarTodaLaInterfaz()
+                        Toast.makeText(this, "Familia ${r.idFamilia} restaurada correctamente.", Toast.LENGTH_LONG).show()
+                    }.onFailure { err ->
+                        Toast.makeText(this, err.message ?: "No se pudo restaurar.", Toast.LENGTH_LONG).show()
                     }
                 }
             }
-            .setNegativeButton("Cancelar", null)
-            .show()
+        }
+
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        }
+        dialog.show()
+        edt.requestFocus()
+    }
+
+    private fun mostrarDialogoDonarUsdt() {
+        val vista = layoutInflater.inflate(R.layout.dialogo_donar_usdt, null)
+        val imgQr = vista.findViewById<ImageView>(R.id.imgQrDonarUsdt)
+        val txtDir = vista.findViewById<TextView>(R.id.txtDireccionDonarUsdt)
+        val btnCerrar = vista.findViewById<Button>(R.id.btnCerrarDonarUsdt)
+        val btnCopiar = vista.findViewById<Button>(R.id.btnCopiarDonarUsdt)
+
+        txtDir.text = DIRECCION_DONACION_USDT
+        QrVinculacion.generarBitmapQr(DIRECCION_DONACION_USDT, 480)?.let { bmp ->
+            imgQr.setImageBitmap(bmp)
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(vista)
+            .create()
+
+        val copiarDireccion = {
+            val clip = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            clip?.setPrimaryClip(ClipData.newPlainText("USDT OKX", DIRECCION_DONACION_USDT))
+            Toast.makeText(this, getString(R.string.donar_usdt_copiado), Toast.LENGTH_SHORT).show()
+        }
+
+        txtDir.setOnClickListener { copiarDireccion() }
+        btnCopiar.setOnClickListener { copiarDireccion() }
+        btnCerrar.setOnClickListener { dialog.dismiss() }
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
     }
 
     private fun mostrarDialogoLicencia() {
@@ -2019,40 +2216,34 @@ class ActividadPrincipal : Activity() {
                 "Copyright (C) 2026 Eduardo Armas (@ApostolWario)\n\n" +
                 "Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo los términos de la Licencia Pública General de GNU versión 3."
         }
-        val d = resources.displayMetrics.density
-        val padH = (18 * d).toInt()
-        val padV = (14 * d).toInt()
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(getColor(R.color.superficie_tarjeta))
-        }
-        val tv = TextView(this).apply {
-            text = texto
-            setTextColor(getColor(R.color.tinta))
-            textSize = 11.5f
-            typeface = android.graphics.Typeface.MONOSPACE
-            setTextIsSelectable(true)
-            setPadding(padH, padV, padH, padV)
-        }
-        scroll.addView(tv)
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.ajustes_licencia_titulo))
-            .setView(scroll)
-            .setPositiveButton(getString(R.string.btn_cerrar), null)
-            .setNeutralButton(getString(R.string.ajustes_licencia_ver_github)) { _, _ ->
-                SesionBloqueo.iniciarFlujoExterno()
-                try {
-                    startActivity(
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("https://github.com/ApostolWario/SuricataFamily/blob/Suricata-Family/LICENSE")
-                        )
+        val vista = layoutInflater.inflate(R.layout.dialogo_licencia, null)
+        vista.findViewById<TextView>(R.id.txtTextoLicenciaDialogo).text = texto
+        val btnGithub = vista.findViewById<Button>(R.id.btnGithubLicenciaDialogo)
+        val btnCerrar = vista.findViewById<Button>(R.id.btnCerrarLicenciaDialogo)
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(vista)
+            .create()
+
+        btnCerrar.setOnClickListener { dialog.dismiss() }
+        btnGithub.setOnClickListener {
+            dialog.dismiss()
+            SesionBloqueo.iniciarFlujoExterno()
+            try {
+                startActivity(
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://github.com/ApostolWario/SuricataFamily/blob/Suricata-Family/LICENSE")
                     )
-                } catch (_: Exception) {
-                    SesionBloqueo.finalizarFlujoExterno()
-                    Toast.makeText(this, "No se encontró un navegador.", Toast.LENGTH_SHORT).show()
-                }
+                )
+            } catch (_: Exception) {
+                SesionBloqueo.finalizarFlujoExterno()
+                Toast.makeText(this, "No se encontró un navegador.", Toast.LENGTH_SHORT).show()
             }
-            .show()
+        }
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
     }
 
     // --- Actualizaciones ---
@@ -2082,18 +2273,36 @@ class ActividadPrincipal : Activity() {
         }
         txtEstadoActualizacion.text = getString(R.string.ajustes_actualizacion_nueva, info.versionDisponible)
         val urlDestino = info.urlApk.ifBlank { info.urlRelease }
-        AlertDialog.Builder(this)
-            .setTitle("Actualización disponible (${info.versionDisponible})")
-            .setMessage(info.notas.ifBlank { "Hay una nueva publicación de Suricata Family en GitHub." })
-            .setPositiveButton("Descargar") { _, _ ->
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(urlDestino)))
-                } catch (_: Exception) {
-                    Toast.makeText(this, "No se pudo abrir el enlace de descarga.", Toast.LENGTH_SHORT).show()
-                }
+
+        val vista = layoutInflater.inflate(R.layout.dialogo_actualizacion_app, null)
+        vista.findViewById<TextView>(R.id.txtTituloActualizacionDialogo).text = "Actualización disponible"
+        vista.findViewById<TextView>(R.id.txtVersionActualizacionDialogo).text =
+            "${info.versionInstalada} → ${info.versionDisponible}"
+        vista.findViewById<TextView>(R.id.txtNotasActualizacionDialogo).text =
+            info.notas.ifBlank { "Hay una nueva publicación de Suricata Family en GitHub." }
+        val btnMasTarde = vista.findViewById<Button>(R.id.btnMasTardeActualizacionDialogo)
+        val btnDescargar = vista.findViewById<Button>(R.id.btnDescargarActualizacionDialogo)
+        btnMasTarde.text = "Más tarde"
+        btnDescargar.text = "Descargar"
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(vista)
+            .create()
+
+        btnMasTarde.setOnClickListener { dialog.dismiss() }
+        btnDescargar.setOnClickListener {
+            dialog.dismiss()
+            SesionBloqueo.iniciarFlujoExterno()
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(urlDestino)))
+            } catch (_: Exception) {
+                SesionBloqueo.finalizarFlujoExterno()
+                Toast.makeText(this, "No se pudo abrir el enlace de descarga.", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Más tarde", null)
-            .show()
+        }
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
     }
 
     companion object {
@@ -2117,5 +2326,6 @@ class ActividadPrincipal : Activity() {
         /** Cada cuánto se repite la sonda del servidor mientras la pestaña Ajustes está abierta. */
         private const val ESTADO_PESTANA_ACTUAL = "estado_pestana_actual"
         private const val INTERVALO_SONDA_SERVIDOR_MS = 30_000L
+        private const val DIRECCION_DONACION_USDT = "0xc93028317777ee6060622ccda0e901ebcb9f368e"
     }
 }

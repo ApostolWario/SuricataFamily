@@ -25,6 +25,16 @@ object NotificadorChat {
     private const val CANAL_ID = "suricata_chat_mensajes"
     private const val ID_BASE_NOTIF = 8200
 
+    fun cancelarNotificacion(context: Context, conversacionId: String) {
+        val nm = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            ?: return
+        val notifId = ID_BASE_NOTIF + (conversacionId.hashCode() and 0x0FFF)
+        try {
+            nm.cancel(notifId)
+        } catch (_: Exception) {
+        }
+    }
+
     fun tienePermisoNotificaciones(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
         return context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED

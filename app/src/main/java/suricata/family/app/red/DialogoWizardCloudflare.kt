@@ -2,6 +2,8 @@ package suricata.family.app.red
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -10,6 +12,7 @@ import android.net.Uri
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -47,15 +50,44 @@ object DialogoWizardCloudflare {
         val colorRojo = activity.getColor(R.color.rojo_alerta)
 
         val scroll = ScrollView(activity).apply {
-            setBackgroundColor(colorFondo)
+            setBackgroundResource(R.drawable.fondo_tarjeta)
         }
         val raiz = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(14), dp(18), dp(14))
+            setPadding(dp(18), dp(18), dp(18), dp(18))
         }
         scroll.addView(raiz)
 
-        // 1. Guía rápida de permisos del API Token
+        // Cabecera moderna con chip
+        val cabecera = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(12) }
+        }
+        val chipCabecera = TextView(activity).apply {
+            text = "☁️"
+            textSize = 17f
+            gravity = Gravity.CENTER
+            setBackgroundResource(R.drawable.fondo_chip_lavanda)
+            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+        }
+        val txtTituloWizard = TextView(activity).apply {
+            text = activity.getString(R.string.wizard_titulo)
+            setTextColor(colorTinta)
+            textSize = 16.5f
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(12)
+            }
+        }
+        cabecera.addView(chipCabecera)
+        cabecera.addView(txtTituloWizard)
+        raiz.addView(cabecera)
+
+        // 1. Guía rápida + botón con plantilla pre-rellenada de Cloudflare
         val cajaGuia = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -81,22 +113,27 @@ object DialogoWizardCloudflare {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(4) }
         }
+        var esperandoRegresoDeCloudflare = false
         val btnAbrirPanelTokens = Button(activity).apply {
             text = activity.getString(R.string.wizard_btn_abrir_tokens)
             isAllCaps = false
-            setTextColor(colorTinta)
-            textSize = 12f
+            setTextColor(colorMenta)
+            textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
-            setBackgroundResource(R.drawable.fondo_boton_secundario_verde)
+            setBackgroundResource(R.drawable.fondo_pill_estado_verde)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(36)
-            ).apply { topMargin = dp(8) }
+                dp(40)
+            ).apply { topMargin = dp(10) }
             setOnClickListener {
+                esperandoRegresoDeCloudflare = true
                 SesionBloqueo.iniciarFlujoExterno()
                 try {
-                    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DesplegadorCloudflare.URL_PANEL_TOKENS)))
+                    activity.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(DesplegadorCloudflare.URL_CREAR_TOKEN_PREFILL))
+                    )
                 } catch (_: Exception) {
+                    esperandoRegresoDeCloudflare = false
                     SesionBloqueo.finalizarFlujoExterno()
                     Toast.makeText(activity, "No se encontró un navegador para abrir Cloudflare.", Toast.LENGTH_SHORT).show()
                 }
@@ -107,7 +144,7 @@ object DialogoWizardCloudflare {
         cajaGuia.addView(btnAbrirPanelTokens)
         raiz.addView(cajaGuia)
 
-        // 2. Campo API Token + mostrar/ocultar
+        // 2. Campo API Token + Pegar + mostrar/ocultar
         val lblToken = TextView(activity).apply {
             text = activity.getString(R.string.wizard_lbl_token)
             setTextColor(colorTinta)
@@ -144,6 +181,46 @@ object DialogoWizardCloudflare {
             setPadding(dp(10), dp(10), dp(10), dp(10))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
+
+        val regexTokenCloudflare = Regex("^[A-Za-z0-9_-]{32,128}$")
+        fun leerTokenPortapapeles(): String? {
+            return try {
+                val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                val clip = cm?.primaryClip
+                if (clip != null && clip.itemCount > 0) {
+                    clip.getItemAt(0)?.coerceToText(activity)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+        val btnPegarToken = Button(activity).apply {
+            text = activity.getString(R.string.wizard_btn_pegar)
+            isAllCaps = false
+            setTextColor(colorMenta)
+            textSize = 11.5f
+            setTypeface(null, Typeface.BOLD)
+            setBackgroundResource(R.drawable.fondo_pill_estado_verde)
+            minWidth = 0
+            setPadding(dp(10), 0, dp(10), 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                dp(40)
+            ).apply { marginStart = dp(6) }
+            setOnClickListener {
+                val pegado = leerTokenPortapapeles()
+                if (pegado != null && pegado.length >= 20 && !pegado.contains(" ")) {
+                    edtToken.setText(pegado)
+                    edtToken.setSelection(pegado.length)
+                    Toast.makeText(activity, activity.getString(R.string.wizard_token_pegado), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(activity, activity.getString(R.string.wizard_portapapeles_vacio), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
         val btnVerToken = Button(activity).apply {
             text = activity.getString(R.string.wizard_btn_ver)
             isAllCaps = false
@@ -151,7 +228,12 @@ object DialogoWizardCloudflare {
             textSize = 11.5f
             setTypeface(null, Typeface.BOLD)
             setBackgroundResource(R.drawable.fondo_boton_secundario_verde)
-            layoutParams = LinearLayout.LayoutParams(dp(56), dp(40)).apply { marginStart = dp(6) }
+            minWidth = 0
+            setPadding(dp(10), 0, dp(10), 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                dp(40)
+            ).apply { marginStart = dp(6) }
             setOnClickListener {
                 tokenVisible = !tokenVisible
                 edtToken.inputType = if (tokenVisible) {
@@ -165,6 +247,7 @@ object DialogoWizardCloudflare {
             }
         }
         filaToken.addView(edtToken)
+        filaToken.addView(btnPegarToken)
         filaToken.addView(btnVerToken)
         raiz.addView(filaToken)
 
@@ -326,20 +409,89 @@ object DialogoWizardCloudflare {
         filaPostExito.addView(btnSoloUsarUrl)
         raiz.addView(filaPostExito)
 
+        val btnEliminarTokenCf = Button(activity).apply {
+            text = activity.getString(R.string.wizard_btn_eliminar_token)
+            isAllCaps = false
+            setTextColor(colorSuave)
+            textSize = 11.5f
+            setTypeface(null, Typeface.BOLD)
+            setBackgroundResource(R.drawable.fondo_boton_secundario_verde)
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(36)
+            ).apply { topMargin = dp(8) }
+            setOnClickListener {
+                SesionBloqueo.iniciarFlujoExterno()
+                try {
+                    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DesplegadorCloudflare.URL_PANEL_TOKENS)))
+                } catch (_: Exception) {
+                    SesionBloqueo.finalizarFlujoExterno()
+                }
+            }
+        }
+        raiz.addView(btnEliminarTokenCf)
+
+        val btnCerrarWizard = Button(activity).apply {
+            text = activity.getString(R.string.btn_cerrar)
+            isAllCaps = false
+            setTextColor(colorTinta)
+            textSize = 12.5f
+            setTypeface(null, Typeface.BOLD)
+            setBackgroundResource(R.drawable.fondo_boton_secundario_verde)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                dp(38)
+            ).apply {
+                gravity = Gravity.END
+                topMargin = dp(12)
+            }
+            minWidth = 0
+            setPadding(dp(18), 0, dp(18), 0)
+        }
+        raiz.addView(btnCerrarWizard)
+
         val dialog = AlertDialog.Builder(activity)
-            .setTitle(activity.getString(R.string.wizard_titulo))
             .setView(scroll)
-            .setNegativeButton(activity.getString(R.string.btn_cerrar), null)
             .create()
 
         var desplegando = false
         var urlLista = ""
 
+        btnCerrarWizard.setOnClickListener {
+            if (!desplegando) dialog.dismiss()
+        }
+
+        // Autodetectar y pegar el API Token al regresar desde Cloudflare
+        val focusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (hasFocus && esperandoRegresoDeCloudflare && !desplegando) {
+                esperandoRegresoDeCloudflare = false
+                if (edtToken.text.isNullOrBlank()) {
+                    val candidato = leerTokenPortapapeles()
+                    if (candidato != null && regexTokenCloudflare.matches(candidato)) {
+                        edtToken.setText(candidato)
+                        edtToken.setSelection(candidato.length)
+                        Toast.makeText(activity, activity.getString(R.string.wizard_token_pegado), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+        raiz.viewTreeObserver.addOnWindowFocusChangeListener(focusListener)
+        dialog.setOnDismissListener {
+            try {
+                raiz.viewTreeObserver.removeOnWindowFocusChangeListener(focusListener)
+            } catch (_: Exception) {
+            }
+        }
+
         fun bloquearEntradas(bloquear: Boolean) {
             desplegando = bloquear
             dialog.setCancelable(!bloquear)
             edtToken.isEnabled = !bloquear
+            btnPegarToken.isEnabled = !bloquear
             btnVerToken.isEnabled = !bloquear
+            btnAbrirPanelTokens.isEnabled = !bloquear
+            btnCerrarWizard.isEnabled = !bloquear
             edtAccountId.isEnabled = !bloquear
             edtNombreWorker.isEnabled = !bloquear
             edtNombreDb.isEnabled = !bloquear
@@ -431,6 +583,7 @@ object DialogoWizardCloudflare {
                         edtToken.setText("")
                         btnDesplegar.visibility = View.GONE
                         filaPostExito.visibility = View.VISIBLE
+                        btnEliminarTokenCf.visibility = View.VISIBLE
                         txtResultadoFinal.visibility = View.VISIBLE
                         txtResultadoFinal.background = GradientDrawable().apply {
                             setColor(activity.getColor(R.color.verde_suave))
@@ -462,6 +615,7 @@ object DialogoWizardCloudflare {
             }
         }
 
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.show()
     }
 }

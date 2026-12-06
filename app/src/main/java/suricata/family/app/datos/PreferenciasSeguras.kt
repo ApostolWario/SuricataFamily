@@ -7,11 +7,15 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
 
 /**
  * Almacena de forma segura la identidad local, la configuración del backend Cloudflare Workers + D1
@@ -193,9 +197,68 @@ class PreferenciasSeguras(context: Context) {
         get() = prefs.getBoolean(CLAVE_INICIAR_SISTEMA, true)
         set(value) = prefs.edit().putBoolean(CLAVE_INICIAR_SISTEMA, value).apply()
 
+    /**
+     * Modo continuo en primer plano (60 s con notificación fija exigida por Android).
+     * Desactivado por defecto: la app sincroniza silenciosamente en segundo plano
+     * mediante JobScheduler + AlarmManager sin mostrar notificación fija.
+     */
+    var servicioPrimerPlanoPersistente: Boolean
+        get() = prefs.getBoolean(CLAVE_SERVICIO_PRIMER_PLANO, false)
+        set(value) = prefs.edit().putBoolean(CLAVE_SERVICIO_PRIMER_PLANO, value).apply()
+
     var compartirUbicacionConServidor: Boolean
         get() = prefs.getBoolean(CLAVE_COMPARTIR_UBICACION, true)
         set(value) = prefs.edit().putBoolean(CLAVE_COMPARTIR_UBICACION, value).apply()
+
+    // --- Protección de acceso por PIN (PBKDF2-HMAC-SHA256 con sal aleatoria) ---
+
+    val tienePinActivo: Boolean
+        get() = !prefs.getString(CLAVE_PIN_HASH, null).isNullOrBlank() &&
+            !prefs.getString(CLAVE_PIN_SALT, null).isNullOrBlank()
+
+    fun establecerPin(pin: String) {
+        val limpio = pin.trim()
+        require(limpio.length == LONGITUD_PIN && limpio.all { it.isDigit() }) {
+            "El PIN debe tener exactamente $LONGITUD_PIN dígitos."
+        }
+        val sal = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val hash = derivarHashPin(limpio, sal)
+        prefs.edit()
+            .putString(CLAVE_PIN_SALT, Base64.encodeToString(sal, Base64.NO_WRAP))
+            .putString(CLAVE_PIN_HASH, Base64.encodeToString(hash, Base64.NO_WRAP))
+            .apply()
+    }
+
+    fun verificarPin(pin: String): Boolean {
+        val salB64 = prefs.getString(CLAVE_PIN_SALT, null) ?: return false
+        val hashB64 = prefs.getString(CLAVE_PIN_HASH, null) ?: return false
+        val limpio = pin.trim()
+        if (limpio.length != LONGITUD_PIN || !limpio.all { it.isDigit() }) return false
+        return try {
+            val sal = Base64.decode(salB64, Base64.NO_WRAP)
+            val esperado = Base64.decode(hashB64, Base64.NO_WRAP)
+            val calculado = derivarHashPin(limpio, sal)
+            MessageDigest.isEqual(esperado, calculado)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun desactivarPin() {
+        prefs.edit()
+            .remove(CLAVE_PIN_SALT)
+            .remove(CLAVE_PIN_HASH)
+            .apply()
+    }
+
+    private fun derivarHashPin(pin: String, sal: ByteArray): ByteArray {
+        val spec = PBEKeySpec(pin.toCharArray(), sal, ITERACIONES_PIN, 256)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+    }
 
     // --- Cifrado con Android Keystore ---
 
@@ -281,9 +344,14 @@ class PreferenciasSeguras(context: Context) {
         private const val CLAVE_ROL_FAMILIAR = "rol_familiar_suricata"
         private const val CLAVE_SERVICIO_ACTIVO = "nube_servicio_activo"
         private const val CLAVE_INICIAR_SISTEMA = "iniciar_con_sistema"
+        private const val CLAVE_SERVICIO_PRIMER_PLANO = "servicio_primer_plano_persistente"
         private const val CLAVE_COMPARTIR_UBICACION = "compartir_ubicacion_servidor"
+        private const val CLAVE_PIN_HASH = "pin_acceso_hash_v1"
+        private const val CLAVE_PIN_SALT = "pin_acceso_salt_v1"
 
         const val MAX_CARACTERES_BURBUJA = 60
+        const val LONGITUD_PIN = 4
+        private const val ITERACIONES_PIN = 65_536
 
         fun normalizarUrlServidor(raw: String): String {
             var limpia = raw.trim().trimEnd('/')
@@ -299,13 +367,24 @@ class PreferenciasSeguras(context: Context) {
 }
 
 /**
- * Estado auxiliar para flujos externos (navegador, cámara, compartir) sin interrumpir sesión.
+ * Controla el bloqueo por PIN en memoria y exime flujos externos breves (navegador, cámara, mapas, compartir)
+ * para no pedir el PIN de nuevo al volver inmediatamente de una app externa lanzada por el usuario.
  */
 object SesionBloqueo {
     @Volatile
     private var flujoExternoActivo: Boolean = false
 
-    fun registrarActividad() = Unit
+    @Volatile
+    private var desbloqueadaEnSesion: Boolean = false
+
+    @Volatile
+    private var enSegundoPlanoDesdeMs: Long = 0L
+
+    private const val GRACIA_SEGUNDO_PLANO_MS = 1_500L
+
+    fun registrarActividad() {
+        enSegundoPlanoDesdeMs = 0L
+    }
 
     fun iniciarFlujoExterno() {
         flujoExternoActivo = true
@@ -313,7 +392,38 @@ object SesionBloqueo {
 
     fun finalizarFlujoExterno() {
         flujoExternoActivo = false
+        enSegundoPlanoDesdeMs = 0L
     }
 
     fun estaEnFlujoExterno(): Boolean = flujoExternoActivo
+
+    fun marcarDesbloqueada() {
+        desbloqueadaEnSesion = true
+        enSegundoPlanoDesdeMs = 0L
+    }
+
+    fun bloquearAhora() {
+        desbloqueadaEnSesion = false
+    }
+
+    fun registrarPasoASegundoPlano() {
+        if (!flujoExternoActivo) {
+            enSegundoPlanoDesdeMs = android.os.SystemClock.elapsedRealtime()
+        }
+    }
+
+    fun requiereDesbloqueo(prefs: PreferenciasSeguras): Boolean {
+        if (!prefs.tienePinActivo) return false
+        if (flujoExternoActivo) return false
+        if (!desbloqueadaEnSesion) return true
+        val fondoDesde = enSegundoPlanoDesdeMs
+        if (fondoDesde > 0L) {
+            val transcurrido = android.os.SystemClock.elapsedRealtime() - fondoDesde
+            if (transcurrido >= GRACIA_SEGUNDO_PLANO_MS) {
+                desbloqueadaEnSesion = false
+                return true
+            }
+        }
+        return false
+    }
 }
