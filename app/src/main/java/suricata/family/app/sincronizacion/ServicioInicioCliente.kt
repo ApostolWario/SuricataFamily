@@ -16,6 +16,7 @@ import android.net.Network
 import android.os.Build
 import android.os.IBinder
 import suricata.family.app.ActividadPrincipal
+import suricata.family.app.AvisosUi
 import suricata.family.app.R
 import suricata.family.app.datos.BaseDatosSync
 import suricata.family.app.datos.GestorIdioma
@@ -275,9 +276,32 @@ class ServicioVigilanciaCliente : JobService() {
 
 class ReceptorRecuperacionCliente : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action != GestorInicioAutomatico.ACCION_RECUPERAR_CLIENTE) return
+        val accion = intent?.action ?: return
         val appCtx = context.applicationContext
         val prefs = PreferenciasSeguras(appCtx)
+
+        if (accion == GestorInicioAutomatico.ACCION_REANUDAR_UBICACION) {
+            // Al consultar compartirUbicacionConServidor se reactiva automáticamente si ya venció la pausa
+            val activa = prefs.compartirUbicacionConServidor
+            if (!activa && prefs.tienePausaTemporalUbicacionActiva) {
+                // Si el reloj despertó unos ms antes, reprogramar por el resto
+                GestorInicioAutomatico.programarReanudacionUbicacion(appCtx, prefs.pausaUbicacionHastaMs)
+                return
+            }
+            AvisosUi.notificarCambiosUi(appCtx)
+            if (activa && prefs.servicioActivo && prefs.tieneFamiliaConfigurada()) {
+                val pending = goAsync()
+                GestorInicioAutomatico.arrancarComponentesRedEnFondo(appCtx) {
+                    try {
+                        pending.finish()
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+            return
+        }
+
+        if (accion != GestorInicioAutomatico.ACCION_RECUPERAR_CLIENTE) return
         if (!prefs.iniciarConSistema || !prefs.servicioActivo || !prefs.tieneFamiliaConfigurada()) return
 
         if (!prefs.servicioPrimerPlanoPersistente) {

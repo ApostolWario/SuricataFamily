@@ -19,7 +19,7 @@ Sin VPN, sin suscripciones y sin librerías nativas. **Requisito básico:** cont
 
 ## Funcionalidades principales
 
-- **Mapa familiar en vivo con burbuja de estado**: mapa OpenStreetMap a pantalla completa con pines circulares, **burbuja de estado sobre tu pin (máx. 60 caracteres)**, chips rápidos por miembro, modo **En vivo / Pausado** y apertura directa en apps de mapas.
+- **Mapa familiar en vivo, burbuja de estado y pausa temporal**: mapa OpenStreetMap a pantalla completa con pines circulares, **burbuja de estado sobre tu pin (máx. 60 caracteres)**, **pausa temporal de emisión (`15m`, `30m`, `1h`, `6h`, `8h`, `24h` o sin límite) con reactivación automática**, chips rápidos por miembro y apertura directa en apps de mapas.
 - **Chat cifrado E2EE (grupal e individual 1 a 1)**: chat familiar grupal cifrado con `AES-256-GCM` y chats privados 1 a 1 con aislamiento criptográfico **ECDH P-256**, compartición rápida de ubicación (`📍`), historial en SQLite local y notificaciones locales en segundo plano.
 - **Avatares personalizables (E2EE)**: iniciales personalizadas, cualquier emoji o foto de la galería con colores libres de fondo y borde (paleta, deslizadores RGB y `#Hex`), sincronizados cifrados con la familia y personalizables también por miembro.
 - **Cifrado de conocimiento cero**: nombres, avatares, burbujas de estado, mensajes de chat y coordenadas se cifran exclusivamente en el teléfono (`AES-256-GCM` / `ECDH P-256`, claves protegidas en `AndroidKeyStore`). El servidor nunca recibe las claves.

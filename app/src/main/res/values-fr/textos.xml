@@ -303,4 +303,22 @@
     <string name="donar_usdt_red">Portefeuille OKX · Réseau EVM (ERC-20 / BEP-20 / Polygon / Arbitrum)</string>
     <string name="donar_usdt_btn_copiar">Copier l\'adresse</string>
     <string name="donar_usdt_copiado">Adresse USDT copiée dans le presse-papiers</string>
+
+    <!-- Pause temporaire du partage de position -->
+    <string name="pausa_ubicacion_titulo">Mettre ma position en pause</string>
+    <string name="pausa_ubicacion_desc">Interrompt temporairement l\'envoi de votre position. Il se réactivera automatiquement à la fin du délai.</string>
+    <string name="pausa_ubicacion_btn_pausar">Mettre en pause…</string>
+    <string name="pausa_ubicacion_btn_reanudar">▶ Reprendre l\'envoi maintenant</string>
+    <string name="pausa_ubicacion_btn_reanudar_corto">Reprendre</string>
+    <string name="pausa_ubicacion_estado_hasta">Position en pause · reprise à %1$s (%2$s)</string>
+    <string name="pausa_dur_15m">15 min</string>
+    <string name="pausa_dur_30m">30 min</string>
+    <string name="pausa_dur_1h">1 h</string>
+    <string name="pausa_dur_6h">6 h</string>
+    <string name="pausa_dur_8h">8 h</string>
+    <string name="pausa_dur_24h">24 h</string>
+    <string name="pausa_dur_indefinida">Sans limite</string>
+    <string name="pausa_ubicacion_toast_temporal">Position en pause pendant %1$s. Reprise automatique.</string>
+    <string name="pausa_ubicacion_toast_indefinida">Position en pause jusqu\'à réactivation manuelle.</string>
+    <string name="pausa_ubicacion_toast_reanudada">Partage de position repris.</string>
 </resources>

@@ -33,8 +33,10 @@ object GestorInicioAutomatico {
     const val JOB_ID_VIGILANCIA_PERIODICA = 7401
     const val JOB_ID_RECUPERACION_RAPIDA = 7402
     const val ACCION_RECUPERAR_CLIENTE = "suricata.family.app.ACCION_RECUPERAR_CLIENTE"
+    const val ACCION_REANUDAR_UBICACION = "suricata.family.app.ACCION_REANUDAR_UBICACION"
 
     private const val REQ_ALARMA_RECUPERACION = 7409
+    private const val REQ_ALARMA_REANUDAR_UBICACION = 7415
     private const val INTERVALO_VIGILANCIA_MS = 15L * 60L * 1000L
     private const val INTERVALO_SONDEO_SILENCIOSO_MS = 3L * 60L * 1000L
     private const val RETARDO_RECUPERACION_JOB_MS = 2_000L
@@ -264,6 +266,38 @@ object GestorInicioAutomatico {
             am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, disparo, pi)
         } catch (_: Exception) {
         }
+    }
+
+    fun programarReanudacionUbicacion(context: Context, hastaMs: Long) {
+        val appCtx = context.applicationContext
+        val am = appCtx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val disparo = hastaMs.coerceAtLeast(System.currentTimeMillis() + 5_000L)
+        val pi = crearPendingIntentReanudarUbicacion(appCtx)
+        try {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, disparo, pi)
+        } catch (_: Exception) {
+        }
+    }
+
+    fun cancelarReanudacionUbicacion(context: Context) {
+        val appCtx = context.applicationContext
+        val am = appCtx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        try {
+            am.cancel(crearPendingIntentReanudarUbicacion(appCtx))
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun crearPendingIntentReanudarUbicacion(context: Context): PendingIntent {
+        val intent = Intent(context, ReceptorRecuperacionCliente::class.java).apply {
+            action = ACCION_REANUDAR_UBICACION
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            REQ_ALARMA_REANUDAR_UBICACION,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     /**

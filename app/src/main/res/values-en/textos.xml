@@ -303,4 +303,22 @@
     <string name="donar_usdt_red">OKX Wallet · EVM Network (ERC-20 / BEP-20 / Polygon / Arbitrum)</string>
     <string name="donar_usdt_btn_copiar">Copy address</string>
     <string name="donar_usdt_copiado">USDT address copied to clipboard</string>
+
+    <!-- Timed location sharing pause -->
+    <string name="pausa_ubicacion_titulo">Pause my location</string>
+    <string name="pausa_ubicacion_desc">Temporarily stop sharing your location. It will automatically turn back on when the timer ends.</string>
+    <string name="pausa_ubicacion_btn_pausar">Pause location…</string>
+    <string name="pausa_ubicacion_btn_reanudar">▶ Resume sharing now</string>
+    <string name="pausa_ubicacion_btn_reanudar_corto">Resume</string>
+    <string name="pausa_ubicacion_estado_hasta">Location paused · resumes at %1$s (%2$s)</string>
+    <string name="pausa_dur_15m">15 min</string>
+    <string name="pausa_dur_30m">30 min</string>
+    <string name="pausa_dur_1h">1 h</string>
+    <string name="pausa_dur_6h">6 h</string>
+    <string name="pausa_dur_8h">8 h</string>
+    <string name="pausa_dur_24h">24 h</string>
+    <string name="pausa_dur_indefinida">Indefinitely</string>
+    <string name="pausa_ubicacion_toast_temporal">Location paused for %1$s. It will resume automatically.</string>
+    <string name="pausa_ubicacion_toast_indefinida">Location paused until you resume it.</string>
+    <string name="pausa_ubicacion_toast_reanudada">Location sharing resumed.</string>
 </resources>

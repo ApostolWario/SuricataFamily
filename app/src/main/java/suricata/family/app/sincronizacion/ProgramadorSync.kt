@@ -21,6 +21,9 @@ class ReceptorArranque : BroadcastReceiver() {
 
         WidgetServidorHosts.actualizarTodos(context)
         val prefs = PreferenciasSeguras(context)
+        if (prefs.tienePausaTemporalUbicacionActiva) {
+            GestorInicioAutomatico.programarReanudacionUbicacion(context, prefs.pausaUbicacionHastaMs)
+        }
         if (!prefs.iniciarConSistema || !prefs.servicioActivo || !prefs.tieneFamiliaConfigurada()) return
 
         val etiquetaOrigen = when (accion) {

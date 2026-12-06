@@ -110,7 +110,12 @@ class ActividadPrincipal : Activity() {
     // Pestaña Mapa
     private lateinit var bannerPermisoUbicacionMapa: View
     private lateinit var btnConcederPermisoUbicacionMapa: Button
+    private lateinit var bannerUbicacionPausadaMapa: View
+    private lateinit var txtBannerUbicacionPausadaMapa: TextView
+    private lateinit var btnReanudarUbicacionBannerMapa: Button
+    private lateinit var btnPausarUbicacionMapaPrincipal: Button
     private lateinit var btnBurbujaMapaPrincipal: Button
+    private var ultimaUbicacionActivaUi: Boolean = true
     private lateinit var mapaFamiliar: ControladorMapaFamiliar
 
     // Pestaña Chat
@@ -215,6 +220,11 @@ class ActividadPrincipal : Activity() {
             actualizarEstadoCodigoVinculacion()
             refrescarListaConfianza()
             actualizarBadgeTabChat()
+            val activaAntes = ultimaUbicacionActivaUi
+            actualizarEstadoUbicacionCliente()
+            if (!activaAntes && ultimaUbicacionActivaUi && ::mapaFamiliar.isInitialized) {
+                mapaFamiliar.refrescarAhora()
+            }
             val intervaloChat = if (pestanaActual == TAB_CHAT) 4_500L else 15_000L
             if (prefs.tieneFamiliaConfigurada() && System.currentTimeMillis() - ultimaSyncChatMs >= intervaloChat) {
                 sincronizarChatEnPrimerPlanoAsync()
@@ -448,6 +458,10 @@ class ActividadPrincipal : Activity() {
 
         bannerPermisoUbicacionMapa = findViewById(R.id.bannerPermisoUbicacionMapa)
         btnConcederPermisoUbicacionMapa = findViewById(R.id.btnConcederPermisoUbicacionMapa)
+        bannerUbicacionPausadaMapa = findViewById(R.id.bannerUbicacionPausadaMapa)
+        txtBannerUbicacionPausadaMapa = findViewById(R.id.txtBannerUbicacionPausadaMapa)
+        btnReanudarUbicacionBannerMapa = findViewById(R.id.btnReanudarUbicacionBannerMapa)
+        btnPausarUbicacionMapaPrincipal = findViewById(R.id.btnPausarUbicacionMapaPrincipal)
         btnBurbujaMapaPrincipal = findViewById(R.id.btnBurbujaMapaPrincipal)
 
         avisoChatSinFamilia = findViewById(R.id.avisoChatSinFamilia)
@@ -612,6 +626,9 @@ class ActividadPrincipal : Activity() {
         val abrirEditorBurbuja = View.OnClickListener { mostrarDialogoBurbujaEstado() }
         btnBurbujaMapaPrincipal.setOnClickListener(abrirEditorBurbuja)
         btnEditarBurbujaConexion.setOnClickListener(abrirEditorBurbuja)
+        btnPausarUbicacionMapaPrincipal.setOnClickListener { mostrarDialogoPausaUbicacion() }
+        bannerUbicacionPausadaMapa.setOnClickListener { mostrarDialogoPausaUbicacion() }
+        btnReanudarUbicacionBannerMapa.setOnClickListener { reanudarEmisionUbicacion() }
 
         tarjetaChatGrupo.setOnClickListener {
             abrirConversacionChat("")
@@ -829,17 +846,9 @@ class ActividadPrincipal : Activity() {
 
         btnAlternarUbicacionCliente.setOnClickListener {
             if (prefs.compartirUbicacionConServidor) {
-                prefs.compartirUbicacionConServidor = false
-                actualizarEstadoUbicacionCliente()
-                Toast.makeText(this, "Ubicación compartida desactivada.", Toast.LENGTH_SHORT).show()
+                mostrarDialogoPausaUbicacion()
             } else {
-                prefs.compartirUbicacionConServidor = true
-                if (!UbicacionLocal.tienePermisoUbicacion(this)) {
-                    solicitarPermisoUbicacionBasico()
-                } else {
-                    Toast.makeText(this, "Ubicación compartida activada.", Toast.LENGTH_SHORT).show()
-                }
-                actualizarEstadoUbicacionCliente()
+                reanudarEmisionUbicacion()
             }
         }
 
@@ -1824,21 +1833,34 @@ class ActividadPrincipal : Activity() {
 
     private fun actualizarEstadoUbicacionCliente() {
         val activo = prefs.compartirUbicacionConServidor
+        ultimaUbicacionActivaUi = activo
         val tieneUbicacion = UbicacionLocal.tienePermisoUbicacion(this)
         val tieneFondo = UbicacionLocal.tienePermisoUbicacionFondo(this)
 
         bannerPermisoUbicacionMapa.visibility = if (activo && !tieneUbicacion) View.VISIBLE else View.GONE
 
         if (!activo) {
-            txtEstadoUbicacionCliente.text = getString(R.string.ajustes_ubicacion_pausada)
+            val textoPausa = formatearResumenPausaUbicacion()
+            txtEstadoUbicacionCliente.text = textoPausa
             btnPermisoUbicacionFondo.visibility = View.GONE
             btnAlternarUbicacionCliente.text = getString(R.string.ajustes_btn_activar_ubicacion)
             btnAlternarUbicacionCliente.setBackgroundResource(R.drawable.fondo_boton_verde)
             btnAlternarUbicacionCliente.setTextColor(getColor(R.color.blanco))
+
+            bannerUbicacionPausadaMapa.visibility = View.VISIBLE
+            txtBannerUbicacionPausadaMapa.text = "⏸ $textoPausa"
+            btnPausarUbicacionMapaPrincipal.text = "▶"
+            btnPausarUbicacionMapaPrincipal.setBackgroundResource(R.drawable.fondo_boton_peligro)
+            btnPausarUbicacionMapaPrincipal.setTextColor(getColor(R.color.rojo_alerta))
             return
         }
 
-        btnAlternarUbicacionCliente.text = getString(R.string.ajustes_btn_desactivar_ubicacion)
+        bannerUbicacionPausadaMapa.visibility = View.GONE
+        btnPausarUbicacionMapaPrincipal.text = "⏸"
+        btnPausarUbicacionMapaPrincipal.setBackgroundResource(R.drawable.fondo_tarjeta)
+        btnPausarUbicacionMapaPrincipal.setTextColor(getColor(R.color.tinta))
+
+        btnAlternarUbicacionCliente.text = getString(R.string.pausa_ubicacion_btn_pausar)
         btnAlternarUbicacionCliente.setBackgroundResource(R.drawable.fondo_boton_peligro)
         btnAlternarUbicacionCliente.setTextColor(getColor(R.color.rojo_alerta))
 
@@ -1855,6 +1877,106 @@ class ActividadPrincipal : Activity() {
         } else {
             txtEstadoUbicacionCliente.text = getString(R.string.ajustes_ubicacion_activa)
             btnPermisoUbicacionFondo.visibility = View.GONE
+        }
+    }
+
+    private fun formatearResumenPausaUbicacion(): String {
+        val hasta = prefs.pausaUbicacionHastaMs
+        val ahora = System.currentTimeMillis()
+        if (hasta > ahora) {
+            val restanteMin = ((hasta - ahora + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+            val tiempoRestante = if (restanteMin >= 60) {
+                val horas = restanteMin / 60
+                val mins = restanteMin % 60
+                if (mins > 0) "${horas}h ${mins}m" else "${horas}h"
+            } else {
+                "${restanteMin}m"
+            }
+            val horaReactivacion = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(hasta))
+            return getString(R.string.pausa_ubicacion_estado_hasta, horaReactivacion, tiempoRestante)
+        }
+        return getString(R.string.ajustes_ubicacion_pausada)
+    }
+
+    private fun mostrarDialogoPausaUbicacion() {
+        val vista = layoutInflater.inflate(R.layout.dialogo_pausa_ubicacion, null)
+        val cajaActiva = vista.findViewById<View>(R.id.cajaPausaActivaDialogo)
+        val txtEstadoActual = vista.findViewById<TextView>(R.id.txtEstadoActualPausaUbicacion)
+        val btnReanudar = vista.findViewById<Button>(R.id.btnReanudarPausaUbicacion)
+        val btn15m = vista.findViewById<Button>(R.id.btnPausa15m)
+        val btn30m = vista.findViewById<Button>(R.id.btnPausa30m)
+        val btn1h = vista.findViewById<Button>(R.id.btnPausa1h)
+        val btn6h = vista.findViewById<Button>(R.id.btnPausa6h)
+        val btn8h = vista.findViewById<Button>(R.id.btnPausa8h)
+        val btn24h = vista.findViewById<Button>(R.id.btnPausa24h)
+        val btnIndef = vista.findViewById<Button>(R.id.btnPausaIndefinida)
+        val btnCancelar = vista.findViewById<Button>(R.id.btnCancelarPausaUbicacion)
+
+        val estaPausada = !prefs.compartirUbicacionConServidor
+        if (estaPausada) {
+            cajaActiva.visibility = View.VISIBLE
+            txtEstadoActual.text = formatearResumenPausaUbicacion()
+        } else {
+            cajaActiva.visibility = View.GONE
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(vista)
+            .create()
+
+        fun elegirDuracion(minutos: Long, etiqueta: String) {
+            val hasta = prefs.pausarUbicacionTemporalmente(minutos * 60_000L)
+            GestorInicioAutomatico.programarReanudacionUbicacion(applicationContext, hasta)
+            actualizarEstadoUbicacionCliente()
+            if (::mapaFamiliar.isInitialized) {
+                mapaFamiliar.refrescarAhora()
+            }
+            Toast.makeText(this, getString(R.string.pausa_ubicacion_toast_temporal, etiqueta), Toast.LENGTH_LONG).show()
+            dialog.dismiss()
+        }
+
+        btn15m.setOnClickListener { elegirDuracion(15L, getString(R.string.pausa_dur_15m)) }
+        btn30m.setOnClickListener { elegirDuracion(30L, getString(R.string.pausa_dur_30m)) }
+        btn1h.setOnClickListener { elegirDuracion(60L, getString(R.string.pausa_dur_1h)) }
+        btn6h.setOnClickListener { elegirDuracion(6L * 60L, getString(R.string.pausa_dur_6h)) }
+        btn8h.setOnClickListener { elegirDuracion(8L * 60L, getString(R.string.pausa_dur_8h)) }
+        btn24h.setOnClickListener { elegirDuracion(24L * 60L, getString(R.string.pausa_dur_24h)) }
+
+        btnIndef.setOnClickListener {
+            GestorInicioAutomatico.cancelarReanudacionUbicacion(applicationContext)
+            prefs.compartirUbicacionConServidor = false
+            actualizarEstadoUbicacionCliente()
+            if (::mapaFamiliar.isInitialized) {
+                mapaFamiliar.refrescarAhora()
+            }
+            Toast.makeText(this, getString(R.string.pausa_ubicacion_toast_indefinida), Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+        }
+
+        btnReanudar.setOnClickListener {
+            dialog.dismiss()
+            reanudarEmisionUbicacion()
+        }
+
+        btnCancelar.setOnClickListener { dialog.dismiss() }
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+    }
+
+    private fun reanudarEmisionUbicacion() {
+        GestorInicioAutomatico.cancelarReanudacionUbicacion(applicationContext)
+        prefs.reanudarUbicacionAhora()
+        if (!UbicacionLocal.tienePermisoUbicacion(this)) {
+            solicitarPermisoUbicacionBasico()
+        } else {
+            Toast.makeText(this, getString(R.string.pausa_ubicacion_toast_reanudada), Toast.LENGTH_SHORT).show()
+        }
+        actualizarEstadoUbicacionCliente()
+        if (::mapaFamiliar.isInitialized) {
+            mapaFamiliar.refrescarAhora()
+        }
+        if (prefs.servicioActivo && prefs.tieneFamiliaConfigurada()) {
+            GestorInicioAutomatico.arrancarComponentesRedEnFondo(applicationContext)
         }
     }
 

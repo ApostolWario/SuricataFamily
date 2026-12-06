@@ -303,4 +303,22 @@
     <string name="donar_usdt_red">Carteira OKX · Rede EVM (ERC-20 / BEP-20 / Polygon / Arbitrum)</string>
     <string name="donar_usdt_btn_copiar">Copiar endereço</string>
     <string name="donar_usdt_copiado">Endereço USDT copiado para a área de transferência</string>
+
+    <!-- Pausa temporária de emissão de localização -->
+    <string name="pausa_ubicacion_titulo">Pausar minha localização</string>
+    <string name="pausa_ubicacion_desc">Pare de enviar sua localização temporariamente. Ela será reativada automaticamente ao fim do tempo.</string>
+    <string name="pausa_ubicacion_btn_pausar">Pausar localização…</string>
+    <string name="pausa_ubicacion_btn_reanudar">▶ Retomar envio agora</string>
+    <string name="pausa_ubicacion_btn_reanudar_corto">Retomar</string>
+    <string name="pausa_ubicacion_estado_hasta">Localização pausada · retoma às %1$s (%2$s)</string>
+    <string name="pausa_dur_15m">15 min</string>
+    <string name="pausa_dur_30m">30 min</string>
+    <string name="pausa_dur_1h">1 h</string>
+    <string name="pausa_dur_6h">6 h</string>
+    <string name="pausa_dur_8h">8 h</string>
+    <string name="pausa_dur_24h">24 h</string>
+    <string name="pausa_dur_indefinida">Sem limite</string>
+    <string name="pausa_ubicacion_toast_temporal">Localização pausada por %1$s. Será reativada automaticamente.</string>
+    <string name="pausa_ubicacion_toast_indefinida">Localização pausada até você reativar.</string>
+    <string name="pausa_ubicacion_toast_reanudada">Envio de localização retomado.</string>
 </resources>

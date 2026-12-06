@@ -303,4 +303,22 @@
     <string name="donar_usdt_red">Billetera OKX · Red EVM (ERC-20 / BEP-20 / Polygon / Arbitrum)</string>
     <string name="donar_usdt_btn_copiar">Copiar dirección</string>
     <string name="donar_usdt_copiado">Dirección USDT copiada al portapapeles</string>
+
+    <!-- Pausa temporal de emisión de ubicación -->
+    <string name="pausa_ubicacion_titulo">Pausar mi ubicación</string>
+    <string name="pausa_ubicacion_desc">Deja de emitir tu ubicación temporalmente. Al cumplirse el tiempo se reactivará de forma automática.</string>
+    <string name="pausa_ubicacion_btn_pausar">Pausar ubicación…</string>
+    <string name="pausa_ubicacion_btn_reanudar">▶ Reanudar emisión ahora</string>
+    <string name="pausa_ubicacion_btn_reanudar_corto">Reanudar</string>
+    <string name="pausa_ubicacion_estado_hasta">Ubicación pausada · se reactiva a las %1$s (%2$s)</string>
+    <string name="pausa_dur_15m">15 min</string>
+    <string name="pausa_dur_30m">30 min</string>
+    <string name="pausa_dur_1h">1 h</string>
+    <string name="pausa_dur_6h">6 h</string>
+    <string name="pausa_dur_8h">8 h</string>
+    <string name="pausa_dur_24h">24 h</string>
+    <string name="pausa_dur_indefinida">Sin límite</string>
+    <string name="pausa_ubicacion_toast_temporal">Ubicación pausada durante %1$s. Se reactivará automáticamente.</string>
+    <string name="pausa_ubicacion_toast_indefinida">Ubicación pausada hasta que la reactives.</string>
+    <string name="pausa_ubicacion_toast_reanudada">Emisión de ubicación reanudada.</string>
 </resources>

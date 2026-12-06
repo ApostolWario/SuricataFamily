@@ -207,8 +207,60 @@ class PreferenciasSeguras(context: Context) {
         set(value) = prefs.edit().putBoolean(CLAVE_SERVICIO_PRIMER_PLANO, value).apply()
 
     var compartirUbicacionConServidor: Boolean
-        get() = prefs.getBoolean(CLAVE_COMPARTIR_UBICACION, true)
-        set(value) = prefs.edit().putBoolean(CLAVE_COMPARTIR_UBICACION, value).apply()
+        get() {
+            val hasta = pausaUbicacionHastaMs
+            if (hasta > 0L) {
+                return if (System.currentTimeMillis() >= hasta) {
+                    prefs.edit()
+                        .putLong(CLAVE_PAUSA_UBICACION_HASTA, 0L)
+                        .putBoolean(CLAVE_COMPARTIR_UBICACION, true)
+                        .apply()
+                    true
+                } else {
+                    false
+                }
+            }
+            return prefs.getBoolean(CLAVE_COMPARTIR_UBICACION, true)
+        }
+        set(value) {
+            prefs.edit()
+                .putBoolean(CLAVE_COMPARTIR_UBICACION, value)
+                .putLong(CLAVE_PAUSA_UBICACION_HASTA, 0L)
+                .apply()
+        }
+
+    val pausaUbicacionHastaMs: Long
+        get() = prefs.getLong(CLAVE_PAUSA_UBICACION_HASTA, 0L)
+
+    val tienePausaTemporalUbicacionActiva: Boolean
+        get() {
+            val hasta = pausaUbicacionHastaMs
+            if (hasta <= 0L) return false
+            if (System.currentTimeMillis() >= hasta) {
+                prefs.edit()
+                    .putLong(CLAVE_PAUSA_UBICACION_HASTA, 0L)
+                    .putBoolean(CLAVE_COMPARTIR_UBICACION, true)
+                    .apply()
+                return false
+            }
+            return true
+        }
+
+    fun pausarUbicacionTemporalmente(duracionMs: Long): Long {
+        val hasta = System.currentTimeMillis() + duracionMs.coerceAtLeast(60_000L)
+        prefs.edit()
+            .putBoolean(CLAVE_COMPARTIR_UBICACION, false)
+            .putLong(CLAVE_PAUSA_UBICACION_HASTA, hasta)
+            .apply()
+        return hasta
+    }
+
+    fun reanudarUbicacionAhora() {
+        prefs.edit()
+            .putBoolean(CLAVE_COMPARTIR_UBICACION, true)
+            .putLong(CLAVE_PAUSA_UBICACION_HASTA, 0L)
+            .apply()
+    }
 
     // --- Protección de acceso por PIN (PBKDF2-HMAC-SHA256 con sal aleatoria) ---
 
@@ -346,6 +398,7 @@ class PreferenciasSeguras(context: Context) {
         private const val CLAVE_INICIAR_SISTEMA = "iniciar_con_sistema"
         private const val CLAVE_SERVICIO_PRIMER_PLANO = "servicio_primer_plano_persistente"
         private const val CLAVE_COMPARTIR_UBICACION = "compartir_ubicacion_servidor"
+        private const val CLAVE_PAUSA_UBICACION_HASTA = "pausa_ubicacion_hasta_ms"
         private const val CLAVE_PIN_HASH = "pin_acceso_hash_v1"
         private const val CLAVE_PIN_SALT = "pin_acceso_salt_v1"
 

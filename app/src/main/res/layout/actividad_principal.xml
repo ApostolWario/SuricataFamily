@@ -125,6 +125,49 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- Aviso compacto si la emisión de ubicación está pausada -->
+            <LinearLayout
+                android:id="@+id/bannerUbicacionPausadaMapa"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_marginEnd="14dp"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/fondo_boton_peligro"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="8dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/txtBannerUbicacionPausadaMapa"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/ajustes_ubicacion_pausada"
+                    android:textColor="@color/tinta"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnReanudarUbicacionBannerMapa"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/fondo_boton_verde"
+                    android:minWidth="0dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="@string/pausa_ubicacion_btn_reanudar_corto"
+                    android:textAllCaps="false"
+                    android:textColor="@color/blanco"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
             <!-- Contenedor del mapa interactivo -->
             <FrameLayout
                 android:layout_width="match_parent"
@@ -213,9 +256,20 @@
                     android:orientation="vertical">
 
                     <Button
+                        android:id="@+id/btnPausarUbicacionMapaPrincipal"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/fondo_tarjeta"
+                        android:elevation="4dp"
+                        android:text="⏸"
+                        android:textColor="@color/tinta"
+                        android:textSize="15sp" />
+
+                    <Button
                         android:id="@+id/btnBurbujaMapaPrincipal"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
+                        android:layout_marginTop="6dp"
                         android:background="@drawable/fondo_tarjeta"
                         android:elevation="4dp"
                         android:text="💬"
