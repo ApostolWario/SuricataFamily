@@ -1,12 +1,12 @@
 # Suricata Family
 
-[![Release](https://img.shields.io/github/v/release/ApostolWario/SuricataFamily?label=Release&color=5CE6A0&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases/latest)
-[![Descargas](https://img.shields.io/github/downloads/ApostolWario/SuricataFamily/total?label=Descargas&color=8344F2&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases)
-[![Licencia GPL-3.0](https://img.shields.io/github/license/ApostolWario/SuricataFamily?label=Licencia&color=60A5FA&style=flat-square)](LICENSE)
-[![Lenguaje principal](https://img.shields.io/github/languages/top/ApostolWario/SuricataFamily?color=7F52FF&style=flat-square)](https://github.com/ApostolWario/SuricataFamily)
-[![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B%20(API%2024)-3DDC84?logo=android&logoColor=white&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases/latest)
+[![Release](https://img.shields.io/github/v/release/ApostolWario/SuricataFamily?label=Release&logo=github&color=5CE6A0&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases/latest)
+[![Descargas](https://img.shields.io/github/downloads/ApostolWario/SuricataFamily/total?label=Descargas&logo=github&color=8344F2&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases)
+[![Licencia GPL-3.0](https://img.shields.io/github/license/ApostolWario/SuricataFamily?label=Licencia&logo=gnu&logoColor=white&color=60A5FA&style=flat-square)](LICENSE)
+[![Lenguaje principal](https://img.shields.io/github/languages/top/ApostolWario/SuricataFamily?logo=kotlin&logoColor=white&color=7F52FF&style=flat-square)](https://github.com/ApostolWario/SuricataFamily)
+[![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B%20%28API%2024%29-3DDC84?logo=android&logoColor=white&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases/latest)
 [![Cloudflare Workers + D1](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-F38020?logo=cloudflare&logoColor=white&style=flat-square)](docs/MANUAL_CLOUDFLARE.md)
-[![Cifrado E2EE](https://img.shields.io/badge/E2EE-AES--256--GCM-5CE6A0?style=flat-square)](docs/ARQUITECTURA.md)
+[![Cifrado E2EE](https://img.shields.io/badge/E2EE-AES--256--GCM-5CE6A0?logo=letsencrypt&logoColor=white&style=flat-square)](docs/ARQUITECTURA.md)
 [![Web oficial](https://img.shields.io/badge/Web-GitHub%20Pages-8344F2?logo=githubpages&logoColor=white&style=flat-square)](https://apostolwario.github.io/SuricataFamily/)
 
 Aplicación Android privada y ligera (~1,8 MB) para compartir la ubicación en vivo entre los miembros de tu familia en un mapa interactivo, con **cifrado de extremo a extremo (AES-256-GCM)** sobre tu propio servidor gratuito en **Cloudflare Workers + D1**.
