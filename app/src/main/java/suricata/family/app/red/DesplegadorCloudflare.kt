@@ -171,6 +171,7 @@ object DesplegadorCloudflare {
         }
 
         // Paso 4: Comprobar o registrar subdominio workers.dev
+        var subdominioNuevo = false
         val subdominio = ejecutarPaso(PasoWizard.SUBDOMINIO, onProgreso) {
             val actual = obtenerSubdominioWorkers(accountId, token)
             if (!actual.isNullOrBlank()) {
@@ -181,6 +182,7 @@ object DesplegadorCloudflare {
                     generarSubdominioUnico()
                 )
                 val registrado = registrarSubdominioWorkers(accountId, candidato, token)
+                subdominioNuevo = true
                 registrado to "Subdominio nuevo registrado: $registrado.workers.dev"
             }
         }
@@ -210,8 +212,17 @@ object DesplegadorCloudflare {
                 token,
                 JSONObject().put("enabled", true)
             )
-            // Reintentar /api/health brevemente (un subdominio workers.dev nuevo puede tardar unos segundos en emitir TLS)
-            for (intento in 1..4) {
+            // En subdominios workers.dev recién creados, esperar unos segundos antes de la primera
+            // consulta evita que Android cachee un NXDOMAIN negativo antes de que Cloudflare propague DNS.
+            if (subdominioNuevo) {
+                try {
+                    Thread.sleep(6_000L)
+                } catch (_: InterruptedException) {
+                }
+            }
+            val maxIntentos = if (subdominioNuevo) 6 else 4
+            val pausaEntreIntentosMs = if (subdominioNuevo) 4_000L else 2_500L
+            for (intento in 1..maxIntentos) {
                 try {
                     if (ClienteNubeSuricata.comprobarSaludServidor(urlFinal)) {
                         saludOk = true
@@ -219,9 +230,9 @@ object DesplegadorCloudflare {
                     }
                 } catch (_: Exception) {
                 }
-                if (intento < 4) {
+                if (intento < maxIntentos) {
                     try {
-                        Thread.sleep(2500L)
+                        Thread.sleep(pausaEntreIntentosMs)
                     } catch (_: InterruptedException) {
                         break
                     }
@@ -230,8 +241,12 @@ object DesplegadorCloudflare {
             if (saludOk) {
                 Unit to "En línea · $urlFinal"
             } else {
-                avisoSsl = "El Worker quedó desplegado. Si tu subdominio workers.dev es nuevo, Cloudflare puede tardar 1-2 minutos en activar el certificado HTTPS; pulsa «Probar» enseguida."
-                Unit to "Desplegado (esperando propagación HTTPS)"
+                avisoSsl = if (subdominioNuevo) {
+                    "El Worker quedó desplegado, pero el subdominio nuevo «$subdominio.workers.dev» todavía se está propagando en DNS. Si tu cuenta de Cloudflare es nueva, confirma también tu email de verificación, espera 1-2 minutos (o alterna Wi-Fi/datos) y pulsa «Probar» antes de crear la familia."
+                } else {
+                    "El Worker quedó desplegado. Si Cloudflare aún está propagando el certificado HTTPS, espera 1-2 minutos y pulsa «Probar»."
+                }
+                Unit to "Desplegado (esperando propagación DNS/HTTPS)"
             }
         }
 
@@ -468,7 +483,7 @@ object DesplegadorCloudflare {
     private fun generarSubdominioUnico(): String {
         val tiempoUtcBase36 = System.currentTimeMillis().toString(36).lowercase()
         val aleatorio = generarSufijoHex(3)
-        return "suricata-$tiempoUtcBase36-$aleatorio"
+        return "$tiempoUtcBase36-$aleatorio"
     }
 
     private fun generarSufijoHex(bytes: Int): String {

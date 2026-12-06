@@ -714,6 +714,13 @@ object ClienteNubeSuricata {
                 throw IllegalStateException(msg)
             }
             return json
+        } catch (e: java.net.UnknownHostException) {
+            val msg = if (urlStr.contains(".workers.dev", ignoreCase = true)) {
+                "El dominio del Worker aún no responde por DNS. Si tu cuenta de Cloudflare es nueva, verifica tu correo en Cloudflare, espera 1-2 min (o alterna Wi-Fi/datos) y pulsa «Probar»."
+            } else {
+                "No se pudo resolver el dominio del servidor. Revisa tu conexión a Internet y la URL."
+            }
+            throw IllegalStateException(msg, e)
         } finally {
             conn.disconnect()
         }
