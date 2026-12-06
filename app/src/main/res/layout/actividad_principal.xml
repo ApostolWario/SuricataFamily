@@ -1131,6 +1131,23 @@
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@color/borde_tarjeta_suave" />
+
+                        <TextView
+                            android:id="@+id/txtAutoriaApp"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center"
+                            android:lineSpacingExtra="2dp"
+                            android:text="Made with ❤️ in Venezuela 🇻🇪\nby @apostolwario"
+                            android:textColor="@color/tinta_suave"
+                            android:textSize="11.5sp" />
                     </LinearLayout>
 
                     <!-- 6. Estado del servidor (sonda real contra /api/health) -->
