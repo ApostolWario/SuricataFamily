@@ -14,7 +14,21 @@ Esta guía explica paso a paso cómo crear tu propio servidor privado de **Suric
 - [`worker/src/index.js`](../worker/src/index.js): código completo del Worker (sin dependencias externas).
 - [`worker/wrangler.toml`](../worker/wrangler.toml): plantilla de configuración para despliegue por terminal con Wrangler.
 
-Puedes desplegar usando **solo el navegador (Método 1, recomendado)** o **por terminal con Wrangler (Método 2)**.
+Puedes desplegar usando **el asistente automático integrado en la app (Método 0, el más rápido)**, **solo el navegador (Método 1)** o **por terminal con Wrangler (Método 2)**.
+
+---
+
+## Método 0: Asistente automático desde la propia app (API Token)
+
+La aplicación incluye un asistente automático en **Conexión → Asistente automático Cloudflare (API Token)** que crea la base D1, aplica `schema.sql`, registra el subdominio `workers.dev`, despliega el Worker con el binding `DB` y comprueba `/api/health` sin tocar un PC ni copiar código.
+
+1. Abre la app → pestaña **Conexión** → pulsa **Asistente automático Cloudflare (API Token)**.
+2. Pulsa **Crear API Token en Cloudflare ↗** (abre `dash.cloudflare.com/profile/api-tokens`) → **Create Token** → **Create Custom Token** con estos permisos:
+   - `Account` · `Workers Scripts` · **Edit**
+   - `Account` · `D1` · **Edit** *(o Write)*
+   - `Account` · `Account Settings` · **Read** *(opcional si pegas tu Account ID en «Opciones avanzadas»)*
+3. Copia el token generado, pégalo en el asistente y pulsa **Desplegar Worker y D1 automáticamente**.
+4. Cuando los 6 pasos aparezcan en verde, pulsa **Crear familia (Admin)** (el token se borra de la pantalla y nunca se guarda en el teléfono; además puedes revocar el token en Cloudflare en cuanto termine el despliegue).
 
 ---
 

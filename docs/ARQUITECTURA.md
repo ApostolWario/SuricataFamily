@@ -43,6 +43,8 @@ Este documento describe la arquitectura, el modelo criptográfico E2EE, el contr
 │       │   │   ├── ComprobadorActualizaciones.kt # Consulta GitHub Releases
 │       │   │   ├── ControladorMapaFamiliar.kt # Mapa embebido en la pestaña Mapa (ciclo 15 s)
 │       │   │   ├── CriptoWan.kt              # AES-256-GCM, SHA-256/HMAC, PBKDF2 y generación segura
+│       │   │   ├── DesplegadorCloudflare.kt  # Cliente REST v4 de Cloudflare (D1 + SQL + Worker + binding DB)
+│       │   │   ├── DialogoWizardCloudflare.kt # Asistente visual paso a paso con API Token temporal
 │       │   │   ├── ProveedorQrServidor.kt    # FileProvider temporal para compartir imagen QR
 │       │   │   ├── QrVinculacion.kt          # Formato suricata://join y token compacto SURICATA1-...
 │       │   │   └── UbicacionLocal.kt         # Lectura GPS/Red mediante LocationManager nativo
@@ -56,6 +58,7 @@ Este documento describe la arquitectura, el modelo criptográfico E2EE, el contr
 │       │   │   └── ServicioInicioCliente.kt  # Foreground Service (subida periódica cada 60 s)
 │       │   └── widget/
 │       │       └── WidgetServidorHosts.kt    # Widget de escritorio «Miembros en línea»
+│       └── assets/worker/                    # Copia embebida de index.js y schema.sql para el asistente Cloudflare
 │       └── res/                              # Layouts, tema oscuro (#111022 / #8344F2 / #5CE6A0), drawables e iconos
 ├── docs/
 │   ├── ARQUITECTURA.md                       # Este documento

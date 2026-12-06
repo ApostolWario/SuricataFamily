@@ -45,6 +45,7 @@ import suricata.family.app.red.ClienteNubeSuricata
 import suricata.family.app.red.ComprobadorActualizaciones
 import suricata.family.app.red.ControladorMapaFamiliar
 import suricata.family.app.red.DatosQrVinculacion
+import suricata.family.app.red.DialogoWizardCloudflare
 import suricata.family.app.red.InfoActualizacion
 import suricata.family.app.red.ProveedorQrServidor
 import suricata.family.app.red.QrVinculacion
@@ -112,6 +113,7 @@ class ActividadPrincipal : Activity() {
     private lateinit var seccionControlesServidor: View
     private lateinit var edtUrlServidorNube: EditText
     private lateinit var btnProbarServidorNube: Button
+    private lateinit var btnAbrirWizardCloudflare: Button
     private lateinit var btnCrearFamiliaNube: Button
     private lateinit var cajaCodigoVinculacion: View
     private lateinit var txtCodigoVinculacion: TextView
@@ -418,6 +420,7 @@ class ActividadPrincipal : Activity() {
         seccionControlesServidor = findViewById(R.id.seccionControlesServidor)
         edtUrlServidorNube = findViewById(R.id.edtUrlServidorNube)
         btnProbarServidorNube = findViewById(R.id.btnProbarServidorNube)
+        btnAbrirWizardCloudflare = findViewById(R.id.btnAbrirWizardCloudflare)
         btnCrearFamiliaNube = findViewById(R.id.btnCrearFamiliaNube)
         cajaCodigoVinculacion = findViewById(R.id.cajaCodigoVinculacion)
         txtCodigoVinculacion = findViewById(R.id.txtCodigoVinculacion)
@@ -590,6 +593,20 @@ class ActividadPrincipal : Activity() {
                     }.onFailure { err ->
                         Toast.makeText(this, err.message ?: "No se pudo conectar con el servidor.", Toast.LENGTH_LONG).show()
                     }
+                }
+            }
+        }
+
+        btnAbrirWizardCloudflare.setOnClickListener {
+            DialogoWizardCloudflare.mostrar(this, ejecutor) { urlDesplegada, crearFamiliaAhora ->
+                prefs.servidorNubeUrl = urlDesplegada
+                edtUrlServidorNube.setText(urlDesplegada)
+                ultimaSondaServidorMs = 0L
+                refrescarTodaLaInterfaz()
+                if (crearFamiliaAhora) {
+                    btnCrearFamiliaNube.performClick()
+                } else {
+                    Toast.makeText(this, "URL guardada: $urlDesplegada", Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -842,6 +859,7 @@ class ActividadPrincipal : Activity() {
 
         if (!tieneFamilia) {
             seccionControlesServidor.visibility = View.VISIBLE
+            btnAbrirWizardCloudflare.visibility = View.VISIBLE
             btnCrearFamiliaNube.visibility = View.VISIBLE
             btnGenerarEnlaceRemoto.visibility = View.GONE
             cajaCodigoVinculacion.visibility = View.GONE
@@ -850,6 +868,7 @@ class ActividadPrincipal : Activity() {
             edtUrlServidorNube.isEnabled = true
         } else if (esAdmin) {
             seccionControlesServidor.visibility = View.VISIBLE
+            btnAbrirWizardCloudflare.visibility = View.GONE
             btnCrearFamiliaNube.visibility = View.GONE
             btnGenerarEnlaceRemoto.visibility = View.VISIBLE
             btnAbandonarFamilia.visibility = View.VISIBLE

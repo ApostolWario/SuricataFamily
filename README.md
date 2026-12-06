@@ -19,9 +19,9 @@ Sin VPN, sin cuentas de terceros, sin librerías nativas y sin suscripciones.
 
 ## Inicio rápido
 
-1. Despliega tu backend siguiendo el [Manual de Cloudflare](docs/MANUAL_CLOUDFLARE.md) usando los archivos de [`worker/`](worker/).
-2. Descarga e instala el APK desde [GitHub Releases](https://github.com/ApostolWario/SuricataFamily/releases/latest) (Android 7.0+).
-3. En el primer teléfono: abre **Conexión**, pega la URL HTTPS de tu Worker, pulsa **Probar** y luego **Crear familia (Admin)**.
+1. Descarga e instala el APK desde [GitHub Releases](https://github.com/ApostolWario/SuricataFamily/releases/latest) (Android 7.0+).
+2. En el primer teléfono: abre **Conexión** → pulsa **Asistente automático Cloudflare (API Token)** para crear tu base D1 y desplegar el Worker automáticamente en segundos *(o despliega manualmente siguiendo el [Manual de Cloudflare](docs/MANUAL_CLOUDFLARE.md))*.
+3. Pulsa **Crear familia (Admin)** y genera una invitación QR.
 4. En los demás teléfonos: abre **Conexión → Unirse a una familia** y escanea el QR generado por el Admin.
 
 ## Compilación desde el código fuente
