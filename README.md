@@ -1,5 +1,9 @@
 # Suricata Family
 
+<p align="left">
+  <img src="docs/img/icono-suricata.png" alt="Logo de Suricata Family" width="128" height="128">
+</p>
+
 [![Release](https://img.shields.io/github/v/release/ApostolWario/SuricataFamily?label=Release&logo=github&color=5CE6A0&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases/latest)
 [![Descargas](https://img.shields.io/github/downloads/ApostolWario/SuricataFamily/total?label=Descargas&logo=github&color=8344F2&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases)
 [![Licencia GPL-3.0](https://img.shields.io/github/license/ApostolWario/SuricataFamily?label=Licencia&logo=gnu&logoColor=white&color=60A5FA&style=flat-square)](LICENSE)

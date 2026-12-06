@@ -73,6 +73,6 @@
     <color name="naranja">#8344F2</color>
     <color name="naranja_suave">#272252</color>
 
-    <!-- Fondo del icono adaptativo (exacto de Suricata_Family_v0.2.1-alpha_ic_launcher.png) -->
-    <color name="fondo_icono_app">#111325</color>
+    <!-- Fondo del icono adaptativo (exacto de adjuntos/Suricata_Family.png) -->
+    <color name="fondo_icono_app">#171A2D</color>
 </resources>
