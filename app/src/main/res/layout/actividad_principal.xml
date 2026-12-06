@@ -1155,11 +1155,12 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
+                            android:ellipsize="end"
                             android:gravity="center"
-                            android:lineSpacingExtra="2dp"
-                            android:text="Made with ❤️ in Venezuela 🇻🇪\nby @apostolwario"
+                            android:maxLines="1"
+                            android:text="Made with ❤️ in Venezuela 🇻🇪 by @apostolwario"
                             android:textColor="@color/tinta_suave"
-                            android:textSize="11.5sp" />
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <!-- 6. Estado del servidor (sonda real contra /api/health) -->
