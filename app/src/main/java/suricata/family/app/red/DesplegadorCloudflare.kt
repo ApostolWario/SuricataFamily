@@ -178,7 +178,7 @@ object DesplegadorCloudflare {
             } else {
                 val candidato = normalizarNombreCloudflare(
                     config.subdominioOpcional,
-                    "suricata-${generarSufijoHex(3)}"
+                    generarSubdominioUnico()
                 )
                 val registrado = registrarSubdominioWorkers(accountId, candidato, token)
                 registrado to "Subdominio nuevo registrado: $registrado.workers.dev"
@@ -294,7 +294,11 @@ object DesplegadorCloudflare {
     }
 
     private fun registrarSubdominioWorkers(accountId: String, candidatoInicial: String, token: String): String {
-        val intentos = listOf(candidatoInicial, "suricata-${generarSufijoHex(4)}")
+        val intentos = listOf(
+            candidatoInicial,
+            generarSubdominioUnico(),
+            generarSubdominioUnico()
+        ).distinct()
         var ultimoError: Exception? = null
         for (sub in intentos) {
             try {
@@ -459,6 +463,12 @@ object DesplegadorCloudflare {
             .replace(Regex("-{2,}"), "-")
             .trim('-')
         return if (limpio.length in 3..48) limpio else defecto
+    }
+
+    private fun generarSubdominioUnico(): String {
+        val tiempoUtcBase36 = System.currentTimeMillis().toString(36).lowercase()
+        val aleatorio = generarSufijoHex(3)
+        return "suricata-$tiempoUtcBase36-$aleatorio"
     }
 
     private fun generarSufijoHex(bytes: Int): String {
