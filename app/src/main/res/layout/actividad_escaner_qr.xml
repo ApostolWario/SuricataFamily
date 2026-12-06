@@ -40,7 +40,7 @@
             android:minWidth="0dp"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:text="Cerrar"
+            android:text="@string/btn_cerrar"
             android:textAllCaps="false"
             android:textColor="@color/blanco"
             android:textSize="13sp"
@@ -54,7 +54,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Escanear QR del Servidor"
+            android:text="@string/qr_titulo"
             android:textColor="@color/blanco"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -67,7 +67,7 @@
             android:minWidth="0dp"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:text="Linterna"
+            android:text="@string/qr_linterna"
             android:textAllCaps="false"
             android:textColor="@color/blanco"
             android:textSize="13sp"
@@ -93,7 +93,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="Apunta al código QR que muestra el teléfono en Modo Servidor."
+            android:text="@string/qr_estado_inicial"
             android:textColor="@color/blanco"
             android:textSize="14sp" />
     </LinearLayout>

@@ -35,6 +35,7 @@ import suricata.family.app.datos.AvatarMiembro
 import suricata.family.app.datos.BaseDatosSync
 import suricata.family.app.datos.DialogoEditorAvatar
 import suricata.family.app.datos.DispositivoConfianza
+import suricata.family.app.datos.GestorIdioma
 import suricata.family.app.datos.PreferenciasSeguras
 import suricata.family.app.datos.RolFamiliar
 import suricata.family.app.datos.RolRemoto
@@ -156,6 +157,8 @@ class ActividadPrincipal : Activity() {
     private lateinit var txtEstadoActualizacion: TextView
     private lateinit var btnComprobarActualizaciones: Button
     private lateinit var btnAbrirRepositorioGitHub: Button
+    private lateinit var txtIdiomaActual: TextView
+    private lateinit var btnCambiarIdioma: Button
     private lateinit var btnVerLicencia: TextView
     private lateinit var puntoEstadoServidor: View
     private lateinit var txtEstadoServidorTitulo: TextView
@@ -186,6 +189,15 @@ class ActividadPrincipal : Activity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(GestorIdioma.aplicarContexto(newBase))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(ESTADO_PESTANA_ACTUAL, pestanaActual)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = PreferenciasSeguras(this)
         db = BaseDatosSync.obtener(this)
@@ -210,9 +222,11 @@ class ActividadPrincipal : Activity() {
             )
         }
 
+        val tabGuardada = savedInstanceState?.getInt(ESTADO_PESTANA_ACTUAL, -1) ?: -1
         val tabSolicitada = intent?.getIntExtra(EXTRA_TAB_INICIAL, -1) ?: -1
-        val tabInicial = when (tabSolicitada) {
-            TAB_CLIENTES_SERVIDOR, TAB_RED, TAB_SEGURIDAD -> tabSolicitada
+        val tabInicial = when {
+            tabSolicitada in listOf(TAB_CLIENTES_SERVIDOR, TAB_RED, TAB_SEGURIDAD) -> tabSolicitada
+            tabGuardada in listOf(TAB_CLIENTES_SERVIDOR, TAB_RED, TAB_SEGURIDAD) -> tabGuardada
             else -> TAB_CLIENTES_SERVIDOR
         }
         seleccionarPestana(tabInicial)
@@ -461,6 +475,8 @@ class ActividadPrincipal : Activity() {
         txtEstadoActualizacion = findViewById(R.id.txtEstadoActualizacion)
         btnComprobarActualizaciones = findViewById(R.id.btnComprobarActualizaciones)
         btnAbrirRepositorioGitHub = findViewById(R.id.btnAbrirRepositorioGitHub)
+        txtIdiomaActual = findViewById(R.id.txtIdiomaActual)
+        btnCambiarIdioma = findViewById(R.id.btnCambiarIdioma)
         btnVerLicencia = findViewById(R.id.btnVerLicencia)
         puntoEstadoServidor = findViewById(R.id.puntoEstadoServidor)
         txtEstadoServidorTitulo = findViewById(R.id.txtEstadoServidorTitulo)
@@ -588,7 +604,7 @@ class ActividadPrincipal : Activity() {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     btnProbarServidorNube.isEnabled = true
-                    btnProbarServidorNube.text = "Probar"
+                    btnProbarServidorNube.text = getString(R.string.btn_probar)
                     res.onSuccess { ok ->
                         val msg = if (ok) "Servidor Cloudflare en línea ✓" else "El servidor respondió sin estado OK."
                         Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
@@ -625,7 +641,7 @@ class ActividadPrincipal : Activity() {
             }
             edtUrlServidorNube.setText(url)
             btnCrearFamiliaNube.isEnabled = false
-            btnCrearFamiliaNube.text = "Creando familia…"
+            btnCrearFamiliaNube.text = getString(R.string.conexion_creando_familia)
             ejecutor.execute {
                 val res = try {
                     val famId = ClienteNubeSuricata.crearFamilia(applicationContext, url)
@@ -636,7 +652,7 @@ class ActividadPrincipal : Activity() {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     btnCrearFamiliaNube.isEnabled = true
-                    btnCrearFamiliaNube.text = "Crear familia (Admin)"
+                    btnCrearFamiliaNube.text = getString(R.string.conexion_btn_crear_familia)
                     res.onSuccess { famId ->
                         if (prefs.iniciarConSistema) {
                             GestorInicioAutomatico.asegurarClienteActivo(this, "Familia creada", forzarServicioPrimerPlano = true)
@@ -662,7 +678,7 @@ class ActividadPrincipal : Activity() {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     btnGenerarEnlaceRemoto.isEnabled = true
-                    btnGenerarEnlaceRemoto.text = "Invitar miembro (QR / enlace · 15 min)"
+                    btnGenerarEnlaceRemoto.text = getString(R.string.conexion_btn_invitar)
                     res.onSuccess {
                         ultimoCodigoQrGenerado = ""
                         actualizarEstadoCodigoVinculacion()
@@ -802,6 +818,7 @@ class ActividadPrincipal : Activity() {
 
         btnComprobarActualizaciones.setOnClickListener { comprobarActualizacionesAsync() }
         btnAbrirRepositorioGitHub.setOnClickListener { abrirRepositorioGitHub() }
+        btnCambiarIdioma.setOnClickListener { mostrarDialogoSelectorIdioma() }
         btnVerLicencia.setOnClickListener { mostrarDialogoLicencia() }
         btnComprobarServidor.setOnClickListener { sondearServidor(forzar = true) }
     }
@@ -814,10 +831,39 @@ class ActividadPrincipal : Activity() {
             swServicioRedActivo.isChecked = prefs.servicioActivo
             swIniciarSistema.isChecked = prefs.iniciarConSistema
             val vActual = ComprobadorActualizaciones.obtenerVersionInstalada(this)
-            txtVersionAppActual.text = "Versión instalada: v$vActual"
+            txtVersionAppActual.text = getString(R.string.ajustes_version_instalada, vActual)
+            actualizarEtiquetaIdioma()
         } finally {
             ignorandoSwitches = false
         }
+    }
+
+    private fun actualizarEtiquetaIdioma() {
+        val codigo = GestorIdioma.obtenerCodigoGuardado(this)
+        txtIdiomaActual.text = GestorIdioma.etiquetaNativa(codigo, getString(R.string.ajustes_idioma_sistema))
+    }
+
+    private fun mostrarDialogoSelectorIdioma() {
+        val codigos = GestorIdioma.CODIGOS_SOPORTADOS
+        val etiquetaSistema = getString(R.string.ajustes_idioma_sistema)
+        val opciones = codigos.map { GestorIdioma.etiquetaNativa(it, etiquetaSistema) }.toTypedArray()
+        val actual = GestorIdioma.obtenerCodigoGuardado(this)
+        val indiceActual = codigos.indexOf(actual).coerceAtLeast(0)
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.ajustes_idioma_dialogo_titulo))
+            .setSingleChoiceItems(opciones, indiceActual) { dialog, which ->
+                val elegido = codigos[which]
+                dialog.dismiss()
+                if (elegido != actual) {
+                    GestorIdioma.guardarIdioma(applicationContext, elegido)
+                    WidgetServidorHosts.actualizarTodos(applicationContext)
+                    intent?.putExtra(EXTRA_TAB_INICIAL, pestanaActual)
+                    recreate()
+                }
+            }
+            .setNegativeButton(getString(R.string.btn_cancelar), null)
+            .show()
     }
 
     private fun seleccionarPestana(tab: Int) {
@@ -898,7 +944,8 @@ class ActividadPrincipal : Activity() {
         }
         actualizarEstadoCodigoVinculacion()
         txtEstadoWidgetServidor.text =
-            "Widgets activos: ${GestorVisibilidad.cantidadWidgetsServidorColocados(this)}"
+            getString(R.string.ajustes_widget_activos, GestorVisibilidad.cantidadWidgetsServidorColocados(this))
+        actualizarEtiquetaIdioma()
         if (pestanaActual == TAB_SEGURIDAD) sondearServidor(forzar = false)
     }
 
@@ -910,8 +957,8 @@ class ActividadPrincipal : Activity() {
 
         val url = prefs.servidorNubeUrl.trim()
         if (url.isBlank()) {
-            txtEstadoServidorTitulo.text = "Servidor · sin configurar"
-            txtEstadoServidorDetalle.text = "Escribe la URL de tu Worker en Conexión para poder comprobarlo."
+            txtEstadoServidorTitulo.text = getString(R.string.servidor_sin_configurar)
+            txtEstadoServidorDetalle.text = getString(R.string.servidor_sin_configurar_det)
             puntoEstadoServidor.backgroundTintList = ColorStateList.valueOf(getColor(R.color.tinta_suave))
             return
         }
@@ -919,21 +966,21 @@ class ActividadPrincipal : Activity() {
         sondandoServidor = true
         ultimaSondaServidorMs = System.currentTimeMillis()
         puntoEstadoServidor.backgroundTintList = ColorStateList.valueOf(getColor(R.color.melocoton_acento))
-        txtEstadoServidorTitulo.text = "Servidor · comprobando…"
-        txtEstadoServidorDetalle.text = "Consultando $url/api/health"
+        txtEstadoServidorTitulo.text = getString(R.string.servidor_comprobando)
+        txtEstadoServidorDetalle.text = getString(R.string.servidor_consultando, url)
         btnComprobarServidor.text = "…"
 
         ejecutor.execute {
             val estado = try {
                 ClienteNubeSuricata.sensarServidor(url)
             } catch (e: Exception) {
-                ClienteNubeSuricata.EstadoServidor(false, mensaje = e.message ?: "error al comprobar")
+                ClienteNubeSuricata.EstadoServidor(false, mensaje = e.message ?: "error")
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 sondandoServidor = false
                 ultimaSondaServidorMs = System.currentTimeMillis()
-                btnComprobarServidor.text = "Comprobar"
+                btnComprobarServidor.text = getString(R.string.btn_comprobar)
                 aplicarEstadoServidor(estado)
             }
         }
@@ -948,9 +995,9 @@ class ActividadPrincipal : Activity() {
             getColor(if (estado.ok) R.color.verde_ok else R.color.rojo_alerta)
         )
         txtEstadoServidorTitulo.text = if (estado.ok) {
-            "Servidor en línea"
+            getString(R.string.servidor_en_linea)
         } else {
-            "Servidor no disponible" + if (estado.mensaje.isNotBlank()) " · ${estado.mensaje}" else ""
+            getString(R.string.servidor_no_disponible) + if (estado.mensaje.isNotBlank()) " · ${estado.mensaje}" else ""
         }
         txtEstadoServidorDetalle.text = if (estado.ok) {
             val partes = mutableListOf<String>()
@@ -958,13 +1005,14 @@ class ActividadPrincipal : Activity() {
             if (estado.version.isNotBlank()) partes += "Worker v${estado.version}"
             val desfaseSeg = estado.desfaseRelojMs / 1000L
             partes += if (Math.abs(desfaseSeg) <= 5L) {
-                "reloj sincronizado"
+                getString(R.string.servidor_reloj_ok)
             } else {
-                "reloj del teléfono ${if (desfaseSeg > 0) "+" else ""}${desfaseSeg} s"
+                val signo = if (desfaseSeg > 0) "+" else ""
+                getString(R.string.servidor_reloj_desfase, "$signo$desfaseSeg")
             }
-            partes.joinToString(" · ") + " · comprobado a las $hora"
+            partes.joinToString(" · ") + " · " + getString(R.string.servidor_comprobado_hora, hora)
         } else {
-            "Comprobado a las $hora. Revisa la URL de Conexión y la cobertura; si el Worker está desplegado, mira el panel de Cloudflare."
+            getString(R.string.servidor_error_detalle, hora)
         }
 
         if (anterior != null && anterior != estado.ok) {
@@ -980,22 +1028,21 @@ class ActividadPrincipal : Activity() {
     }
 
     private fun actualizarInfoDispositivoLocal() {
-        val rol = prefs.rolFamiliar
         val etiquetaCorta = when {
-            prefs.esAdminFamiliar -> "ADMIN · E2EE"
-            prefs.esClienteFamiliar -> "CLIENTE · E2EE"
-            else -> "SIN FAMILIA"
+            prefs.esAdminFamiliar -> getString(R.string.badge_admin)
+            prefs.esClienteFamiliar -> getString(R.string.badge_cliente)
+            else -> getString(R.string.badge_sin_familia)
         }
         badgeRolCabecera.text = etiquetaCorta
         txtRolActualDispositivo.text = when {
-            prefs.esAdminFamiliar -> "Admin · Familia ${prefs.idFamilia.take(10)} (E2EE)"
-            prefs.esClienteFamiliar -> "Cliente · Familia ${prefs.idFamilia.take(10)} (E2EE)"
-            else -> "Automático · crea familia (Admin) o únete (Cliente)"
+            prefs.esAdminFamiliar -> getString(R.string.ajustes_rol_admin, prefs.idFamilia.take(10))
+            prefs.esClienteFamiliar -> getString(R.string.ajustes_rol_cliente, prefs.idFamilia.take(10))
+            else -> getString(R.string.ajustes_rol_auto)
         }
         txtInfoDispositivoLocal.text = if (prefs.tieneFamiliaConfigurada()) {
-            "Familia: ${prefs.idFamilia} · HTTPS E2EE"
+            getString(R.string.conexion_familia_activa, prefs.idFamilia)
         } else {
-            "Sin familia conectada · pulsa «Crear familia (Admin)» o escanea el QR de invitación"
+            getString(R.string.conexion_sin_familia_detalle)
         }
         if (edtUrlServidorNube.text.isNullOrBlank() && prefs.servidorNubeUrl.isNotBlank()) {
             edtUrlServidorNube.setText(prefs.servidorNubeUrl)
@@ -1011,10 +1058,10 @@ class ActividadPrincipal : Activity() {
         val tienePersonalizado = prefs.avatarLocalJson.isNotBlank()
         DialogoEditorAvatar.mostrar(
             activity = this,
-            titulo = "Personalizar tu avatar",
+            titulo = getString(R.string.avatar_titulo_propio),
             nombreMiembro = prefs.nombreDispositivoLocal,
             avatarInicial = actual,
-            textoRestablecer = if (tienePersonalizado) "Restablecer" else null,
+            textoRestablecer = if (tienePersonalizado) getString(R.string.btn_restablecer) else null,
             onSolicitarFotoGaleria = { controlador ->
                 controladorFotoAvatarPendiente = controlador
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -1032,11 +1079,11 @@ class ActividadPrincipal : Activity() {
             },
             onRestablecer = {
                 prefs.avatarLocalJson = ""
-                sincronizarAvatarPropioTrasCambio("Avatar restablecido.")
+                sincronizarAvatarPropioTrasCambio(getString(R.string.avatar_restablecido))
             },
             onGuardar = { nuevo ->
                 prefs.avatarLocalJson = nuevo.toJsonString()
-                sincronizarAvatarPropioTrasCambio("Avatar guardado ✓")
+                sincronizarAvatarPropioTrasCambio(getString(R.string.avatar_guardado))
             }
         )
     }
@@ -1070,9 +1117,9 @@ class ActividadPrincipal : Activity() {
         cajaCodigoVinculacion.visibility = View.VISIBLE
         txtCodigoVinculacion.text = "${inv.codigo.substring(0, 3)} ${inv.codigo.substring(3)}"
         txtExpiraCodigo.text = if (segs >= 60L) {
-            "Expira en ${segs / 60L} min ${segs % 60L} s · 1 solo uso"
+            getString(R.string.conexion_expira_min_seg, segs / 60L, segs % 60L)
         } else {
-            "Expira en ${segs} s · 1 solo uso"
+            getString(R.string.conexion_expira_seg, segs)
         }
 
         val uriQr = QrVinculacion.construirUriInvitacion(
@@ -1089,7 +1136,7 @@ class ActividadPrincipal : Activity() {
                 imgQrVinculacion.setImageBitmap(bmp)
                 contenedorQrVinculacion.visibility = View.VISIBLE
                 filaAccionesEnlaceDespliegue.visibility = View.VISIBLE
-                txtAvisoQrVinculacion.text = "QR cifrado listo (la clave E2EE solo viaja en este QR)"
+                txtAvisoQrVinculacion.text = getString(R.string.conexion_aviso_qr_listo)
             }
         }
     }
@@ -1125,9 +1172,9 @@ class ActividadPrincipal : Activity() {
 
             txtNombre.text = peer.nombre
             indicador.setBackgroundResource(if (conectado) R.drawable.esfera_conectado else R.drawable.esfera_desconectado)
-            txtEstado.text = if (conectado) "En línea" else "Sin actividad"
+            txtEstado.text = getString(if (conectado) R.string.estado_en_linea else R.string.estado_sin_actividad)
             txtEstado.setTextColor(if (conectado) colorOk else colorRojo)
-            txtUltimaVez.text = "Última vez visto: ${formatearUltimaConexion(peer.ultimaConexion)}"
+            txtUltimaVez.text = getString(R.string.conexion_ultima_vez, formatearUltimaConexion(peer.ultimaConexion))
 
             val pxAvatarPeer = (44 * resources.displayMetrics.density).toInt().coerceAtLeast(64)
             chip.background = null
@@ -1135,13 +1182,15 @@ class ActividadPrincipal : Activity() {
             img.setImageBitmap(peer.avatarEfectivo().generarBitmapCircular(pxAvatarPeer, peer.nombre))
             txtRol.setBackgroundResource(R.drawable.fondo_pill_estado_verde)
             txtRol.setTextColor(menta)
-            txtRol.text = if (peer.rolRemoto == RolRemoto.SERVIDOR) "Admin · Cifrado E2EE" else "Cliente · Cifrado E2EE"
-            txtDetalle.text = "ID: ${peer.idDispositivo.take(8)} · Toca para abrir detalle o mapa"
+            txtRol.text = getString(
+                if (peer.rolRemoto == RolRemoto.SERVIDOR) R.string.conexion_rol_admin_e2ee else R.string.conexion_rol_cliente_e2ee
+            )
+            txtDetalle.text = getString(R.string.conexion_detalle_miembro, peer.idDispositivo.take(8))
 
             swActivo.visibility = View.GONE
             btnProbar.setBackgroundResource(R.drawable.fondo_boton_secundario_verde)
             btnProbar.setTextColor(tinta)
-            btnProbar.text = "Actualizar"
+            btnProbar.text = getString(R.string.btn_actualizar)
 
             val abrirDetalle = View.OnClickListener {
                 val i = Intent(this, ActividadDetalleCliente::class.java).apply {
@@ -1175,7 +1224,7 @@ class ActividadPrincipal : Activity() {
 
             if (esAdmin && peer.rolRemoto != RolRemoto.SERVIDOR) {
                 btnRevocar.visibility = View.VISIBLE
-                btnRevocar.text = "Expulsar"
+                btnRevocar.text = getString(R.string.conexion_btn_expulsar)
                 btnRevocar.setOnClickListener { mostrarDialogoExpulsarMiembro(peer) }
             } else {
                 btnRevocar.visibility = View.GONE
@@ -1187,9 +1236,9 @@ class ActividadPrincipal : Activity() {
 
     private fun mostrarDialogoExpulsarMiembro(peer: DispositivoConfianza) {
         AlertDialog.Builder(this)
-            .setTitle("Expulsar miembro")
-            .setMessage("¿Eliminar a «${peer.nombre}» de la familia? Su sesión se revocará al instante.")
-            .setPositiveButton("Expulsar") { _, _ ->
+            .setTitle(getString(R.string.detalle_dialogo_expulsar_titulo))
+            .setMessage(getString(R.string.detalle_dialogo_expulsar_msg, peer.nombre))
+            .setPositiveButton(getString(R.string.conexion_btn_expulsar)) { _, _ ->
                 ejecutor.execute {
                     val res = try {
                         ClienteNubeSuricata.revocarMiembro(applicationContext, peer.idDispositivo)
@@ -1209,7 +1258,7 @@ class ActividadPrincipal : Activity() {
                     }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(getString(R.string.btn_cancelar), null)
             .show()
     }
 
@@ -1245,11 +1294,9 @@ class ActividadPrincipal : Activity() {
 
     private fun actualizarPermisosYBateria() {
         val bateriaOk = GestorPermisosAlmacenamiento.estaBateriaSinRestricciones(this)
-        txtEstadoBateriaRed.text = if (bateriaOk) {
-            "Batería: sin restricciones ✓"
-        } else {
-            "Batería: optimizada (recomendado sin restricciones)"
-        }
+        txtEstadoBateriaRed.text = getString(
+            if (bateriaOk) R.string.ajustes_bateria_ok else R.string.ajustes_bateria_restringida
+        )
         btnValidarBateriaRed.visibility = if (bateriaOk) View.GONE else View.VISIBLE
         actualizarEstadoInicioAutomatico()
         actualizarEstadoUbicacionCliente()
@@ -1261,11 +1308,12 @@ class ActividadPrincipal : Activity() {
         btnAjustesInicioAutoFabricante.visibility = if (mostrarBoton) View.VISIBLE else View.GONE
         if (mostrarBoton) {
             val fabricante = Build.MANUFACTURER?.trim().orEmpty()
+            val baseTxt = getString(R.string.ajustes_btn_inicio_fabricante)
             btnAjustesInicioAutoFabricante.text =
                 if (GestorInicioAutomatico.tieneAjustesInicioAutoFabricante(this) && fabricante.isNotEmpty()) {
-                    "Permitir inicio automático ($fabricante)"
+                    "$baseTxt ($fabricante)"
                 } else {
-                    "Ajustes de segundo plano de la app"
+                    baseTxt
                 }
         }
     }
@@ -1278,30 +1326,30 @@ class ActividadPrincipal : Activity() {
         bannerPermisoUbicacionMapa.visibility = if (activo && !tieneUbicacion) View.VISIBLE else View.GONE
 
         if (!activo) {
-            txtEstadoUbicacionCliente.text = "Desactivada · Los demás miembros no ven tu ubicación."
+            txtEstadoUbicacionCliente.text = getString(R.string.ajustes_ubicacion_pausada)
             btnPermisoUbicacionFondo.visibility = View.GONE
-            btnAlternarUbicacionCliente.text = "Activar ubicación compartida"
+            btnAlternarUbicacionCliente.text = getString(R.string.ajustes_btn_activar_ubicacion)
             btnAlternarUbicacionCliente.setBackgroundResource(R.drawable.fondo_boton_verde)
             btnAlternarUbicacionCliente.setTextColor(getColor(R.color.blanco))
             return
         }
 
-        btnAlternarUbicacionCliente.text = "Desactivar ubicación compartida"
+        btnAlternarUbicacionCliente.text = getString(R.string.ajustes_btn_desactivar_ubicacion)
         btnAlternarUbicacionCliente.setBackgroundResource(R.drawable.fondo_boton_peligro)
         btnAlternarUbicacionCliente.setTextColor(getColor(R.color.rojo_alerta))
 
         if (!tieneUbicacion) {
-            txtEstadoUbicacionCliente.text = "Activa · Falta conceder el permiso de ubicación en Android."
-            btnPermisoUbicacionFondo.text = "Conceder permiso de ubicación"
+            txtEstadoUbicacionCliente.text = getString(R.string.ajustes_ubicacion_sin_permiso)
+            btnPermisoUbicacionFondo.text = getString(R.string.btn_permitir)
             btnPermisoUbicacionFondo.visibility = View.VISIBLE
             return
         }
         if (!tieneFondo) {
-            txtEstadoUbicacionCliente.text = "Activa con la app abierta · Concede «Permitir todo el tiempo» para segundo plano."
-            btnPermisoUbicacionFondo.text = "Permitir ubicación en segundo plano"
+            txtEstadoUbicacionCliente.text = getString(R.string.ajustes_ubicacion_activa)
+            btnPermisoUbicacionFondo.text = getString(R.string.ajustes_btn_permiso_fondo)
             btnPermisoUbicacionFondo.visibility = View.VISIBLE
         } else {
-            txtEstadoUbicacionCliente.text = "Activa ✓ · Tu ubicación viaja cifrada (AES-256-GCM) a tu familia."
+            txtEstadoUbicacionCliente.text = getString(R.string.ajustes_ubicacion_activa)
             btnPermisoUbicacionFondo.visibility = View.GONE
         }
     }
@@ -1434,7 +1482,7 @@ class ActividadPrincipal : Activity() {
     }
 
     private fun formatearUltimaConexion(ts: Long): String {
-        if (ts <= 0L) return "nunca"
+        if (ts <= 0L) return getString(R.string.estado_nunca)
         return SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(ts))
     }
 
@@ -1632,10 +1680,10 @@ class ActividadPrincipal : Activity() {
         }
         scroll.addView(tv)
         AlertDialog.Builder(this)
-            .setTitle("Licencia GNU GPL v3.0 · Suricata Family")
+            .setTitle(getString(R.string.ajustes_licencia_titulo))
             .setView(scroll)
-            .setPositiveButton("Cerrar", null)
-            .setNeutralButton("Ver en GitHub") { _, _ ->
+            .setPositiveButton(getString(R.string.btn_cerrar), null)
+            .setNeutralButton(getString(R.string.ajustes_licencia_ver_github)) { _, _ ->
                 SesionBloqueo.iniciarFlujoExterno()
                 try {
                     startActivity(
@@ -1656,7 +1704,7 @@ class ActividadPrincipal : Activity() {
 
     private fun comprobarActualizacionesAsync() {
         btnComprobarActualizaciones.isEnabled = false
-        txtEstadoActualizacion.text = "Consultando GitHub Releases…"
+        txtEstadoActualizacion.text = getString(R.string.ajustes_actualizacion_consultando)
         ejecutor.execute {
             val resultado = try {
                 Result.success(ComprobadorActualizaciones.comprobarActualizacion(applicationContext))
@@ -1674,10 +1722,10 @@ class ActividadPrincipal : Activity() {
 
     private fun mostrarResultadoActualizacion(info: InfoActualizacion) {
         if (!info.hayActualizacion) {
-            txtEstadoActualizacion.text = "Tienes la última versión instalada (${info.versionInstalada})."
+            txtEstadoActualizacion.text = getString(R.string.ajustes_actualizacion_al_dia, info.versionInstalada)
             return
         }
-        txtEstadoActualizacion.text = "Nueva versión disponible: ${info.versionDisponible}"
+        txtEstadoActualizacion.text = getString(R.string.ajustes_actualizacion_nueva, info.versionDisponible)
         val urlDestino = info.urlApk.ifBlank { info.urlRelease }
         AlertDialog.Builder(this)
             .setTitle("Actualización disponible (${info.versionDisponible})")
@@ -1710,6 +1758,7 @@ class ActividadPrincipal : Activity() {
         private const val REQ_FOTO_AVATAR_PROPIO = 2009
 
         /** Cada cuánto se repite la sonda del servidor mientras la pestaña Ajustes está abierta. */
+        private const val ESTADO_PESTANA_ACTUAL = "estado_pestana_actual"
         private const val INTERVALO_SONDA_SERVIDOR_MS = 30_000L
     }
 }

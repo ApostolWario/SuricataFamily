@@ -2,6 +2,7 @@ package suricata.family.app.red
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +21,7 @@ import suricata.family.app.datos.AvatarMiembro
 import suricata.family.app.datos.BaseDatosSync
 import suricata.family.app.datos.DialogoEditorAvatar
 import suricata.family.app.datos.DispositivoConfianza
+import suricata.family.app.datos.GestorIdioma
 import suricata.family.app.datos.PreferenciasSeguras
 import suricata.family.app.datos.RolRemoto
 import suricata.family.app.datos.SesionBloqueo
@@ -56,6 +58,10 @@ class ActividadDetalleCliente : Activity() {
 
     private val ejecutor = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(GestorIdioma.aplicarContexto(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Tema_Servidor)
@@ -142,7 +148,7 @@ class ActividadDetalleCliente : Activity() {
         imgAvatar.setOnClickListener(abrirEditorAvatar)
         btnPersonalizarAvatar.setOnClickListener(abrirEditorAvatar)
 
-        btnProbar.text = "Actualizar estado"
+        btnProbar.text = getString(R.string.detalle_btn_actualizar_estado)
         btnProbar.setOnClickListener {
             btnProbar.isEnabled = false
             progreso.visibility = View.VISIBLE
@@ -190,35 +196,32 @@ class ActividadDetalleCliente : Activity() {
         val rolTxt = if (cliente.rolRemoto == RolRemoto.SERVIDOR) "Admin" else "Cliente"
 
         txtNombre.text = cliente.nombre
-        txtSubtitulo.text = "$rolTxt · Cifrado E2EE (AES-256-GCM)"
+        txtSubtitulo.text = getString(R.string.detalle_subtitulo_rol, rolTxt)
         val pxAvatar = (42 * resources.displayMetrics.density).toInt().coerceAtLeast(64)
         imgAvatar.setImageBitmap(cliente.avatarEfectivo().generarBitmapCircular(pxAvatar, cliente.nombre))
-        btnPersonalizarAvatar.text = if (cliente.tieneAvatarLocalPersonalizado()) {
-            "Personalizar avatar (personalizado)"
-        } else {
-            "Personalizar avatar"
-        }
+        btnPersonalizarAvatar.text = getString(
+            if (cliente.tieneAvatarLocalPersonalizado()) R.string.detalle_btn_avatar_pers else R.string.detalle_btn_avatar
+        )
 
         indicadorEstado.setBackgroundResource(
             if (conectado) R.drawable.esfera_conectado else R.drawable.esfera_desconectado
         )
-        txtEstado.text = if (conectado) "En línea" else "Sin actividad reciente"
+        txtEstado.text = getString(if (conectado) R.string.estado_en_linea else R.string.estado_sin_actividad_reciente)
         txtEstado.setTextColor(getColor(if (conectado) R.color.verde_ok else R.color.rojo_alerta))
 
-        txtUltimaConexion.text = "Última vez visto: ${formatearFecha(ultimaVez)}"
-        txtIp.text = "Familia: ${prefs.idFamilia.take(10)} · HTTPS E2EE"
+        txtUltimaConexion.text = getString(R.string.conexion_ultima_vez, formatearFecha(ultimaVez))
+        txtIp.text = getString(R.string.detalle_familia_e2ee, prefs.idFamilia.take(10))
 
         val puedeRevocar = prefs.esAdminFamiliar && cliente.rolRemoto != RolRemoto.SERVIDOR
         tarjetaAdminHostDetalle.visibility = if (puedeRevocar) View.VISIBLE else View.GONE
-        txtInfoHost.text =
-            "Al eliminar a «${cliente.nombre}» su token se revoca en el servidor de inmediato y dejará de ver el mapa familiar."
+        txtInfoHost.text = getString(R.string.detalle_admin_aviso, cliente.nombre)
     }
 
     private fun confirmarRevocarMiembro() {
         AlertDialog.Builder(this)
-            .setTitle("Expulsar miembro")
-            .setMessage("¿Eliminar a «${cliente.nombre}» de la familia? Su sesión quedará revocada al instante.")
-            .setPositiveButton("Expulsar") { _, _ ->
+            .setTitle(getString(R.string.detalle_dialogo_expulsar_titulo))
+            .setMessage(getString(R.string.detalle_dialogo_expulsar_msg, cliente.nombre))
+            .setPositiveButton(getString(R.string.conexion_btn_expulsar)) { _, _ ->
                 progreso.visibility = View.VISIBLE
                 btnEliminarHost.isEnabled = false
                 ejecutor.execute {
@@ -241,7 +244,7 @@ class ActividadDetalleCliente : Activity() {
                     }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(getString(R.string.btn_cancelar), null)
             .show()
     }
 
@@ -276,10 +279,10 @@ class ActividadDetalleCliente : Activity() {
         val tieneLocal = cliente.tieneAvatarLocalPersonalizado()
         DialogoEditorAvatar.mostrar(
             activity = this,
-            titulo = "Avatar de ${cliente.nombre}",
+            titulo = getString(R.string.avatar_titulo_miembro, cliente.nombre),
             nombreMiembro = cliente.nombre,
             avatarInicial = actual,
-            textoRestablecer = if (tieneLocal) "Usar el suyo" else null,
+            textoRestablecer = if (tieneLocal) getString(R.string.avatar_usar_suyo) else null,
             onSolicitarFotoGaleria = { controlador ->
                 controladorFotoPendiente = controlador
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -299,19 +302,19 @@ class ActividadDetalleCliente : Activity() {
                 db.actualizarAvatarLocalMiembro(cliente.idDispositivo, "")
                 AvisosUi.notificarCambiosUi(applicationContext)
                 recargarClienteYEstado()
-                Toast.makeText(this, "Se usará el avatar sincronizado de ${cliente.nombre}.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.avatar_restablecido), Toast.LENGTH_SHORT).show()
             },
             onGuardar = { nuevo ->
                 db.actualizarAvatarLocalMiembro(cliente.idDispositivo, nuevo.toJsonString())
                 AvisosUi.notificarCambiosUi(applicationContext)
                 recargarClienteYEstado()
-                Toast.makeText(this, "Avatar de ${cliente.nombre} guardado ✓", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.avatar_guardado), Toast.LENGTH_SHORT).show()
             }
         )
     }
 
     private fun formatearFecha(ts: Long): String {
-        if (ts <= 0L) return "nunca"
+        if (ts <= 0L) return getString(R.string.estado_nunca)
         return SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date(ts))
     }
 

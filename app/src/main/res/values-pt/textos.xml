@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identidade e abas -->
+    <string name="nombre_app">Suricata Family</string>
+    <string name="subtitulo_app">Mapa familiar privado · E2EE</string>
+    <string name="widget_servidor_nombre">Família online</string>
+    <string name="widget_servidor_descripcion">Mostra os membros online do Suricata Family e abre seus detalhes ou mapa.</string>
+
+    <string name="tab_clientes">Mapa</string>
+    <string name="tab_red">Conexão</string>
+    <string name="tab_ajustes">Ajustes</string>
+
+    <!-- Comuns -->
+    <string name="btn_volver">← Voltar</string>
+    <string name="btn_cerrar">Fechar</string>
+    <string name="btn_guardar">Salvar</string>
+    <string name="btn_cancelar">Cancelar</string>
+    <string name="btn_actualizar">Atualizar</string>
+    <string name="btn_comprobar">Verificar</string>
+    <string name="btn_probar">Testar</string>
+    <string name="btn_permitir">Permitir</string>
+    <string name="btn_restablecer">Redefinir</string>
+    <string name="estado_en_linea">Online</string>
+    <string name="estado_sin_actividad">Inativo</string>
+    <string name="estado_sin_actividad_reciente">Sem atividade recente</string>
+    <string name="estado_desconectado">Offline</string>
+    <string name="estado_nunca">nunca</string>
+
+    <!-- Aba Mapa -->
+    <string name="mapa_permiso_banner">Ative a permissão de localização para se ver no mapa.</string>
+    <string name="mapa_en_vivo">● Ao vivo</string>
+    <string name="mapa_pausado">⏸ Pausado</string>
+    <string name="mapa_cargando">Carregando…</string>
+    <string name="mapa_consultando">Consultando localizações…</string>
+    <string name="mapa_actualizando_familia">Atualizando localizações da família…</string>
+    <string name="mapa_esperando_ubicaciones">Aguardando localizações…</string>
+    <string name="mapa_toca_miembro">Toque em qualquer membro para centralizar</string>
+    <string name="mapa_abrir_maps">Abrir Maps</string>
+    <string name="mapa_abrir_maps_externo">Abrir no Maps</string>
+    <string name="mapa_todos_chip">Todos (%1$d)</string>
+    <string name="mapa_tu_etiqueta">Você (%1$s)</string>
+    <string name="mapa_resumen_ubicados">%1$d/%2$d localizados · %3$s</string>
+    <string name="mapa_resumen_sin_familia">Sem família · %1$s</string>
+    <string name="mapa_sin_miembros">Ainda sem membros</string>
+    <string name="mapa_crea_o_unete">Crie uma família ou entre na aba Conexão.</string>
+    <string name="mapa_ultima_lectura">Última leitura</string>
+    <string name="mapa_ultima_lectura_conocida">Última leitura conhecida</string>
+    <string name="mapa_sin_app_mapas">Nenhum app de mapas encontrado.</string>
+    <string name="mapa_sufijo_ult">últ.</string>
+    <string name="mapa_sufijo_offline">offline</string>
+    <string name="mapa_sufijo_sin_permiso">sem perm.</string>
+    <string name="mapa_sufijo_sin_gps">sem GPS</string>
+    <string name="mapa_titulo_en_vivo">Mapa ao vivo</string>
+    <string name="mapa_titulo_en_vivo_conteo">Mapa ao vivo (%1$d/%2$d)</string>
+    <string name="mapa_titulo_familiar">Mapa familiar (%1$d)</string>
+    <string name="mapa_titulo_ubicacion">Localização · %1$s</string>
+    <string name="mapa_subtitulo_osm">Mapa interativo · OpenStreetMap</string>
+    <string name="mapa_subtitulo_en_linea">%1$d online · Atualizado %2$s</string>
+    <string name="mapa_subtitulo_unico_online">Online · Atualizado %1$s</string>
+    <string name="mapa_subtitulo_unico_offline">Offline · %1$s</string>
+    <string name="mapa_coords_pendientes">Coordenadas: pendentes</string>
+    <string name="mapa_pulsa_actualizar">Toque em «Atualizar» para solicitar leituras dos dispositivos.</string>
+    <string name="mapa_actualizar_ahora">Atualizar agora</string>
+    <string name="mapa_actualizando">Atualizando…</string>
+    <string name="mapa_consultando_dispositivos">Consultando localizações dos dispositivos…</string>
+
+    <!-- Aba Conexão -->
+    <string name="conexion_este_dispositivo">Este dispositivo</string>
+    <string name="conexion_sin_familia">Sem família conectada</string>
+    <string name="conexion_sin_familia_detalle">Sem família conectada · toque em «Criar família (Admin)» ou escaneie o QR de convite</string>
+    <string name="conexion_familia_activa">Família: %1$s · HTTPS E2EE</string>
+    <string name="conexion_btn_avatar">Avatar</string>
+    <string name="conexion_hint_nombre">Seu nome no mapa</string>
+    <string name="conexion_sw_sync">Sincronização criptografada ativa</string>
+    <string name="conexion_lbl_servidor">Servidor da família (HTTPS)</string>
+    <string name="conexion_hint_servidor">https://seu-worker.workers.dev</string>
+    <string name="conexion_btn_wizard_cf">Assistente automático Cloudflare (API Token)</string>
+    <string name="conexion_btn_crear_familia">Criar família (Admin)</string>
+    <string name="conexion_creando_familia">Criando família…</string>
+    <string name="conexion_invitacion_titulo">Convite criptografado E2EE (uso único)</string>
+    <string name="conexion_expira_15">Expira em 15 min</string>
+    <string name="conexion_expira_min_seg">Expira em %1$d min %2$d s · uso único</string>
+    <string name="conexion_expira_seg">Expira em %1$d s · uso único</string>
+    <string name="conexion_aviso_qr">Escaneie este QR no celular do membro</string>
+    <string name="conexion_aviso_qr_listo">QR criptografado pronto (a chave E2EE viaja apenas neste QR)</string>
+    <string name="conexion_btn_copiar_enlace">Copiar link</string>
+    <string name="conexion_btn_compartir_qr">Compartilhar QR</string>
+    <string name="conexion_btn_invitar">Convidar membro (QR / link · 15 min)</string>
+    <string name="conexion_btn_salir_familia">Sair desta família</string>
+    <string name="conexion_titulo_unirse">Entrar em uma família</string>
+    <string name="conexion_subtitulo_unirse">Escaneie o código QR ou cole o link de convite enviado pelo Admin.</string>
+    <string name="conexion_btn_escanear_qr">Escanear QR</string>
+    <string name="conexion_btn_pegar_enlace">Colar link</string>
+    <string name="conexion_titulo_miembros">Membros da família</string>
+    <string name="conexion_sin_miembros">Ainda não há outros membros na família.</string>
+    <string name="conexion_rol_admin_e2ee">Admin · Criptografia E2EE</string>
+    <string name="conexion_rol_cliente_e2ee">Cliente · Criptografia E2EE</string>
+    <string name="conexion_detalle_miembro">ID: %1$s · Toque para abrir detalhe ou mapa</string>
+    <string name="conexion_ultima_vez">Visto por último: %1$s</string>
+    <string name="conexion_btn_expulsar">Remover</string>
+    <string name="conexion_btn_probar">Testar conexão</string>
+    <string name="conexion_btn_revocar">Revogar</string>
+    <string name="badge_admin">ADMIN · E2EE</string>
+    <string name="badge_cliente">CLIENTE · E2EE</string>
+    <string name="badge_sin_familia">SEM FAMÍLIA</string>
+
+    <!-- Aba Ajustes -->
+    <string name="ajustes_rol_titulo">Função na família</string>
+    <string name="ajustes_rol_auto">Automático · crie família (Admin) ou entre (Cliente)</string>
+    <string name="ajustes_rol_admin">Admin · Família %1$s (E2EE)</string>
+    <string name="ajustes_rol_cliente">Cliente · Família %1$s (E2EE)</string>
+    <string name="ajustes_ubicacion_titulo">Localização e segundo plano</string>
+    <string name="ajustes_ubicacion_activa">Ativa · Sua localização viaja criptografada (AES-256-GCM) para sua família.</string>
+    <string name="ajustes_ubicacion_pausada">Pausada · Sua localização não será enviada até reativar.</string>
+    <string name="ajustes_ubicacion_sin_permiso">Sem permissão de localização · conceda para compartilhar sua posição.</string>
+    <string name="ajustes_btn_permiso_fondo">Permitir localização em segundo plano</string>
+    <string name="ajustes_btn_desactivar_ubicacion">Pausar compartilhamento</string>
+    <string name="ajustes_btn_activar_ubicacion">Ativar compartilhamento</string>
+    <string name="ajustes_bateria_comprobando">Bateria: verificando…</string>
+    <string name="ajustes_bateria_ok">Bateria: sem restrições (ideal para segundo plano)</string>
+    <string name="ajustes_bateria_restringida">Bateria: otimizada pelo Android (toque para remover restrições)</string>
+    <string name="ajustes_btn_sin_restricciones">Sem restrições</string>
+    <string name="ajustes_sw_inicio_auto">Início automático em segundo plano</string>
+    <string name="ajustes_inicio_listo">Serviço pronto</string>
+    <string name="ajustes_btn_inicio_fabricante">Ajustes de início automático</string>
+    <string name="ajustes_respaldo_titulo">Backup criptografado</string>
+    <string name="ajustes_respaldo_desc">Salve ou restaure sua identidade Admin, URL do Worker e chave E2EE (.suricatabak).</string>
+    <string name="ajustes_btn_exportar">Exportar</string>
+    <string name="ajustes_btn_restaurar">Restaurar</string>
+    <string name="ajustes_widget_titulo">Widget da tela inicial</string>
+    <string name="ajustes_widget_activos">Widgets ativos: %1$d</string>
+    <string name="ajustes_btn_anadir">Adicionar</string>
+    <string name="ajustes_app_titulo">Aplicativo</string>
+    <string name="ajustes_version_instalada">Versão instalada: v%1$s</string>
+    <string name="ajustes_version_pendiente">Versão instalada: …</string>
+    <string name="ajustes_actualizacion_desc">Verifique novas versões no GitHub.</string>
+    <string name="ajustes_actualizacion_consultando">Consultando GitHub Releases…</string>
+    <string name="ajustes_actualizacion_al_dia">Você tem a versão mais recente (%1$s).</string>
+    <string name="ajustes_actualizacion_nueva">Nova versão disponível: %1$s</string>
+    <string name="ajustes_btn_comprobar_act">Verificar atualização</string>
+    <string name="ajustes_btn_github">GitHub</string>
+    <string name="ajustes_idioma_lbl">Idioma</string>
+    <string name="ajustes_idioma_sistema">Automático (sistema)</string>
+    <string name="ajustes_idioma_btn">Alterar</string>
+    <string name="ajustes_idioma_dialogo_titulo">Selecionar idioma</string>
+    <string name="ajustes_autoria">Made with ❤️ in Venezuela 🇻🇪 by @apostolwario</string>
+    <string name="ajustes_licencia_btn">Licença GNU GPL v3.0 · Ver texto completo</string>
+    <string name="ajustes_licencia_titulo">Licença GNU GPL v3.0 · Suricata Family</string>
+    <string name="ajustes_licencia_ver_github">Ver no GitHub</string>
+
+    <!-- Status do servidor -->
+    <string name="servidor_sin_comprobar">Servidor · não verificado</string>
+    <string name="servidor_sin_configurar">Servidor · não configurado</string>
+    <string name="servidor_sin_configurar_det">Digite a URL do seu Worker em Conexão para poder verificá-lo.</string>
+    <string name="servidor_comprobando">Servidor · verificando…</string>
+    <string name="servidor_consultando">Consultando %1$s/api/health</string>
+    <string name="servidor_detalle_inicial">Toque em «Verificar» para medir latência, versão do Worker e diferença de relógio.</string>
+    <string name="servidor_en_linea">Servidor online</string>
+    <string name="servidor_no_disponible">Servidor indisponível</string>
+    <string name="servidor_reloj_ok">relógio sincronizado</string>
+    <string name="servidor_reloj_desfase">relógio do telefone %1$s s</string>
+    <string name="servidor_comprobado_hora">verificado às %1$s</string>
+    <string name="servidor_error_detalle">Verificado às %1$s. Confira a URL em Conexão e sua internet; se o Worker estiver publicado, veja o painel do Cloudflare.</string>
+
+    <!-- Detalhe do membro -->
+    <string name="detalle_titulo_cliente">Membro</string>
+    <string name="detalle_subtitulo_defecto">Painel do dispositivo vinculado</string>
+    <string name="detalle_subtitulo_rol">%1$s · Criptografia E2EE (AES-256-GCM)</string>
+    <string name="detalle_btn_actualizar_estado">Atualizar status</string>
+    <string name="detalle_familia_sin_config">Família: não configurada</string>
+    <string name="detalle_familia_e2ee">Família: %1$s · HTTPS E2EE</string>
+    <string name="detalle_btn_avatar">Personalizar avatar</string>
+    <string name="detalle_btn_avatar_pers">Personalizar avatar (personalizado)</string>
+    <string name="detalle_loc_titulo">Localização</string>
+    <string name="detalle_loc_desc">Consulte a localização ao vivo deste dispositivo pela nuvem familiar criptografada (E2EE).</string>
+    <string name="detalle_btn_ubicar_mapa">Localizar dispositivo no mapa</string>
+    <string name="detalle_admin_titulo">Gerenciamento do membro</string>
+    <string name="detalle_admin_desc">Revogue o acesso deste membro para que ele não veja mais o mapa familiar.</string>
+    <string name="detalle_admin_aviso">Ao remover «%1$s», seu token é revogado imediatamente no servidor e ele deixará de ver o mapa familiar.</string>
+    <string name="detalle_btn_expulsar">Remover da família</string>
+    <string name="detalle_dialogo_expulsar_titulo">Remover membro</string>
+    <string name="detalle_dialogo_expulsar_msg">Remover «%1$s» da família? A sessão será revogada imediatamente.</string>
+
+    <!-- Leitor QR -->
+    <string name="qr_titulo">Escanear QR de convite</string>
+    <string name="qr_linterna">Lanterna</string>
+    <string name="qr_linterna_apagar">Desligar luz</string>
+    <string name="qr_estado_inicial">Aponte para o código QR de convite gerado pelo Admin.</string>
+
+    <!-- Editor de avatar -->
+    <string name="avatar_titulo_propio">Personalizar seu avatar</string>
+    <string name="avatar_titulo_miembro">Avatar de %1$s</string>
+    <string name="avatar_usar_suyo">Usar o dele</string>
+    <string name="avatar_tab_iniciales">Iniciais</string>
+    <string name="avatar_tab_emoji">Emoji</string>
+    <string name="avatar_tab_foto">Foto</string>
+    <string name="avatar_hint_iniciales">Iniciais (ex. %1$s) · vazio = auto</string>
+    <string name="avatar_hint_emoji">Digite qualquer emoji ou escolha abaixo</string>
+    <string name="avatar_btn_elegir_foto">Escolher foto da galeria</string>
+    <string name="avatar_btn_quitar_foto">Remover foto</string>
+    <string name="avatar_nota_foto">Recortada em círculo e criptografada E2EE para compartilhar com sua família.</string>
+    <string name="avatar_lbl_color">Cor:</string>
+    <string name="avatar_tab_fondo">Fundo</string>
+    <string name="avatar_tab_borde">Borda</string>
+    <string name="avatar_sin_foto_aviso">Nenhuma foto selecionada: salvando com iniciais.</string>
+    <string name="avatar_guardado">Avatar salvo ✓</string>
+    <string name="avatar_restablecido">Avatar redefinido.</string>
+
+    <!-- Assistente Cloudflare -->
+    <string name="wizard_titulo">Assistente Cloudflare Workers + D1</string>
+    <string name="wizard_permisos_titulo">Permissões necessárias no API Token (plano gratuito)</string>
+    <string name="wizard_permisos_detalle">1. Account · Workers Scripts · Edit\n2. Account · D1 · Edit (ou Write)\n3. Account · Account Settings · Read (opcional se colar Account ID)</string>
+    <string name="wizard_btn_abrir_tokens">Criar API Token no Cloudflare ↗</string>
+    <string name="wizard_lbl_token">API Token do Cloudflare</string>
+    <string name="wizard_hint_token">Cole aqui seu Cloudflare API Token</string>
+    <string name="wizard_btn_ver">Ver</string>
+    <string name="wizard_btn_ocultar">Ocult.</string>
+    <string name="wizard_nota_seguridad">Segurança: seu token só é usado na memória durante a implantação e nunca é salvo no telefone.</string>
+    <string name="wizard_avanzado_cerrado">▸ Opções avançadas (Account ID, nomes)</string>
+    <string name="wizard_avanzado_abierto">▾ Opções avançadas (Account ID, nomes)</string>
+    <string name="wizard_hint_account">Account ID (opcional, 32 hex; detectado automaticamente)</string>
+    <string name="wizard_hint_worker">Nome do Worker</string>
+    <string name="wizard_hint_db">Nome do banco D1</string>
+    <string name="wizard_hint_sub">Subdomínio workers.dev (apenas contas novas)</string>
+    <string name="wizard_btn_desplegar">Implantar Worker e D1 automaticamente</string>
+    <string name="wizard_desplegando">Implantando no Cloudflare…</string>
+    <string name="wizard_reintentar">Tentar novamente</string>
+    <string name="wizard_btn_usar_url">Usar esta URL</string>
+    <string name="wizard_exito_cabecera">Servidor implantado e pronto:</string>
+    <string name="wizard_error_cabecera">A implantação não foi concluída:</string>
+    <string name="wizard_token_invalido">Cole um API Token do Cloudflare válido.</string>
+
+    <!-- Widget e serviço -->
+    <string name="widget_resumen">%1$d / %2$d online</string>
+    <string name="widget_vacio">Sem dispositivos vinculados. Toque aqui para abrir o Suricata Family.</string>
+    <string name="servicio_notif_titulo">Suricata Family ativo</string>
+    <string name="servicio_notif_texto">Sincronização criptografada (E2EE) em segundo plano.</string>
+    <string name="servicio_notif_canal">Sincronização familiar</string>
+</resources>

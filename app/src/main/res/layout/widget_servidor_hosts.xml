@@ -50,7 +50,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="0 / 0 en línea"
+                android:text="@string/mapa_cargando"
                 android:textColor="@color/verde_servidor_suave_texto"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -63,7 +63,7 @@
             android:gravity="center"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
-            android:text="Actualizar"
+            android:text="@string/btn_actualizar"
             android:textColor="@color/texto_sobre_menta"
             android:textSize="10sp"
             android:textStyle="bold" />
@@ -77,7 +77,7 @@
         android:layout_marginTop="10dp"
         android:gravity="center"
         android:padding="8dp"
-        android:text="Sin dispositivos vinculados. Toca aquí para abrir Suricata Family."
+        android:text="@string/widget_vacio"
         android:textColor="@color/tinta_suave"
         android:textSize="11sp"
         android:visibility="gone" />

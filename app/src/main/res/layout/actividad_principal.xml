@@ -106,7 +106,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Activa el permiso de ubicación para verte en el mapa."
+                    android:text="@string/mapa_permiso_banner"
                     android:textColor="@color/tinta_suave"
                     android:textSize="11.5sp" />
 
@@ -118,7 +118,7 @@
                     android:background="@drawable/fondo_boton_verde"
                     android:paddingStart="12dp"
                     android:paddingEnd="12dp"
-                    android:text="Permitir"
+                    android:text="@string/btn_permitir"
                     android:textAllCaps="false"
                     android:textColor="@color/blanco"
                     android:textSize="11.5sp"
@@ -162,7 +162,7 @@
                         android:paddingTop="3dp"
                         android:paddingEnd="8dp"
                         android:paddingBottom="3dp"
-                        android:text="● En vivo"
+                        android:text="@string/mapa_en_vivo"
                         android:textColor="@color/menta_neon"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -172,7 +172,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:text="Cargando…"
+                        android:text="@string/mapa_cargando"
                         android:textColor="@color/tinta"
                         android:textSize="11sp" />
 
@@ -199,7 +199,7 @@
                     android:paddingTop="10dp"
                     android:paddingEnd="16dp"
                     android:paddingBottom="10dp"
-                    android:text="Consultando ubicaciones…"
+                    android:text="@string/mapa_consultando"
                     android:textColor="@color/tinta"
                     android:textSize="12.5sp"
                     android:visibility="visible" />
@@ -306,7 +306,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Esperando ubicaciones…"
+                            android:text="@string/mapa_esperando_ubicaciones"
                             android:textColor="@color/tinta"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -317,7 +317,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Toca cualquier miembro para centrarlo"
+                            android:text="@string/mapa_toca_miembro"
                             android:textColor="@color/tinta_suave"
                             android:textSize="11.5sp" />
                     </LinearLayout>
@@ -331,7 +331,7 @@
                         android:enabled="false"
                         android:paddingStart="14dp"
                         android:paddingEnd="14dp"
-                        android:text="Abrir Maps"
+                        android:text="@string/mapa_abrir_maps"
                         android:textAllCaps="false"
                         android:textColor="@color/tinta"
                         android:textSize="11.5sp"
@@ -407,7 +407,7 @@
                                     android:id="@+id/txtTituloDispositivoRed"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:text="Este dispositivo"
+                                    android:text="@string/conexion_este_dispositivo"
                                     android:textColor="@color/tinta"
                                     android:textSize="15.5sp"
                                     android:textStyle="bold" />
@@ -417,7 +417,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Sin familia conectada"
+                                    android:text="@string/conexion_sin_familia"
                                     android:textColor="@color/tinta_suave"
                                     android:textSize="11.5sp"
                                     android:typeface="monospace" />
@@ -431,7 +431,7 @@
                                 android:background="@drawable/fondo_boton_secundario_verde"
                                 android:paddingStart="10dp"
                                 android:paddingEnd="10dp"
-                                android:text="Avatar"
+                                android:text="@string/conexion_btn_avatar"
                                 android:textAllCaps="false"
                                 android:textColor="@color/tinta"
                                 android:textSize="11.5sp"
@@ -451,7 +451,7 @@
                                 android:layout_height="42dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/fondo_input"
-                                android:hint="Tu nombre en el mapa"
+                                android:hint="@string/conexion_hint_nombre"
                                 android:inputType="text"
                                 android:paddingStart="12dp"
                                 android:paddingEnd="12dp"
@@ -466,7 +466,7 @@
                                 android:background="@drawable/fondo_boton_secundario_verde"
                                 android:paddingStart="14dp"
                                 android:paddingEnd="14dp"
-                                android:text="Guardar"
+                                android:text="@string/btn_guardar"
                                 android:textAllCaps="false"
                                 android:textColor="@color/tinta"
                                 android:textSize="12.5sp"
@@ -478,7 +478,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:text="Sincronización cifrada activa"
+                            android:text="@string/conexion_sw_sync"
                             android:textColor="@color/tinta" />
 
                         <!-- Bloque servidor Cloudflare + crear/invitar (Admin o sin configurar) -->
@@ -492,7 +492,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Servidor de la familia (HTTPS)"
+                                android:text="@string/conexion_lbl_servidor"
                                 android:textColor="@color/lavanda_etiqueta"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -510,7 +510,7 @@
                                     android:layout_height="42dp"
                                     android:layout_weight="1"
                                     android:background="@drawable/fondo_input"
-                                    android:hint="https://tu-worker.workers.dev"
+                                    android:hint="@string/conexion_hint_servidor"
                                     android:inputType="textUri"
                                     android:paddingStart="12dp"
                                     android:paddingEnd="12dp"
@@ -525,7 +525,7 @@
                                     android:background="@drawable/fondo_boton_secundario_verde"
                                     android:paddingStart="12dp"
                                     android:paddingEnd="12dp"
-                                    android:text="Probar"
+                                    android:text="@string/btn_probar"
                                     android:textAllCaps="false"
                                     android:textColor="@color/tinta"
                                     android:textSize="12sp"
@@ -538,7 +538,7 @@
                                 android:layout_height="40dp"
                                 android:layout_marginTop="8dp"
                                 android:background="@drawable/fondo_boton_secundario_verde"
-                                android:text="Asistente automático Cloudflare (API Token)"
+                                android:text="@string/conexion_btn_wizard_cf"
                                 android:textAllCaps="false"
                                 android:textColor="@color/menta_neon"
                                 android:textSize="12.5sp"
@@ -550,7 +550,7 @@
                                 android:layout_height="44dp"
                                 android:layout_marginTop="10dp"
                                 android:background="@drawable/fondo_boton_verde"
-                                android:text="Crear familia (Admin)"
+                                android:text="@string/conexion_btn_crear_familia"
                                 android:textAllCaps="false"
                                 android:textColor="@color/blanco"
                                 android:textSize="13.5sp"
@@ -572,7 +572,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Invitación cifrada E2EE (1 solo uso)"
+                                    android:text="@string/conexion_invitacion_titulo"
                                     android:textColor="@color/violeta_suave_texto"
                                     android:textSize="11.5sp" />
 
@@ -592,7 +592,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Expira en 15 min"
+                                    android:text="@string/conexion_expira_15"
                                     android:textColor="@color/menta_neon"
                                     android:textSize="11.5sp" />
 
@@ -619,7 +619,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="8dp"
                                     android:gravity="center"
-                                    android:text="Escanea este QR desde el teléfono del miembro"
+                                    android:text="@string/conexion_aviso_qr"
                                     android:textColor="@color/violeta_suave_texto"
                                     android:textSize="11sp" />
 
@@ -637,7 +637,7 @@
                                         android:layout_height="38dp"
                                         android:layout_weight="1"
                                         android:background="@drawable/fondo_boton_hero"
-                                        android:text="Copiar enlace"
+                                        android:text="@string/conexion_btn_copiar_enlace"
                                         android:textAllCaps="false"
                                         android:textColor="@color/texto_sobre_menta"
                                         android:textSize="12sp"
@@ -650,7 +650,7 @@
                                         android:layout_marginStart="8dp"
                                         android:layout_weight="1.3"
                                         android:background="@drawable/fondo_boton_hero_secundario"
-                                        android:text="Compartir QR"
+                                        android:text="@string/conexion_btn_compartir_qr"
                                         android:textAllCaps="false"
                                         android:textColor="@color/blanco"
                                         android:textSize="12sp"
@@ -664,7 +664,7 @@
                                 android:layout_height="44dp"
                                 android:layout_marginTop="10dp"
                                 android:background="@drawable/fondo_boton_verde"
-                                android:text="Invitar miembro (QR / enlace · 15 min)"
+                                android:text="@string/conexion_btn_invitar"
                                 android:textAllCaps="false"
                                 android:textColor="@color/blanco"
                                 android:textSize="13.5sp"
@@ -678,7 +678,7 @@
                             android:layout_height="38dp"
                             android:layout_marginTop="10dp"
                             android:background="@drawable/fondo_boton_peligro"
-                            android:text="Salir de esta familia"
+                            android:text="@string/conexion_btn_salir_familia"
                             android:textAllCaps="false"
                             android:textColor="@color/rojo_alerta"
                             android:textSize="12sp"
@@ -701,7 +701,7 @@
                             android:id="@+id/txtTituloConectarCliente"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Unirse a una familia"
+                            android:text="@string/conexion_titulo_unirse"
                             android:textColor="@color/tinta"
                             android:textSize="15.5sp"
                             android:textStyle="bold" />
@@ -711,7 +711,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Escanea el código QR o pega el enlace de invitación que te envió el Admin."
+                            android:text="@string/conexion_subtitulo_unirse"
                             android:textColor="@color/tinta_suave"
                             android:textSize="12sp" />
 
@@ -727,7 +727,7 @@
                                 android:layout_height="42dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/fondo_boton_verde"
-                                android:text="Escanear QR"
+                                android:text="@string/conexion_btn_escanear_qr"
                                 android:textAllCaps="false"
                                 android:textColor="@color/blanco"
                                 android:textSize="13sp"
@@ -740,7 +740,7 @@
                                 android:layout_marginStart="8dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/fondo_boton_secundario_verde"
-                                android:text="Pegar enlace"
+                                android:text="@string/conexion_btn_pegar_enlace"
                                 android:textAllCaps="false"
                                 android:textColor="@color/tinta"
                                 android:textSize="13sp"
@@ -769,7 +769,7 @@
                                 android:id="@+id/txtTituloConfianza"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Miembros de la familia"
+                                android:text="@string/conexion_titulo_miembros"
                                 android:textColor="@color/tinta"
                                 android:textSize="15.5sp"
                                 android:textStyle="bold" />
@@ -792,7 +792,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Todavía no hay otros miembros en la familia."
+                            android:text="@string/conexion_sin_miembros"
                             android:textColor="@color/tinta_suave"
                             android:textSize="12.5sp" />
 
@@ -830,7 +830,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Rol en la familia"
+                                android:text="@string/ajustes_rol_titulo"
                                 android:textColor="@color/tinta"
                                 android:textSize="14.5sp"
                                 android:textStyle="bold" />
@@ -840,7 +840,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Automático · crea familia (Admin) o únete (Cliente)"
+                                android:text="@string/ajustes_rol_auto"
                                 android:textColor="@color/menta_neon"
                                 android:textSize="11.5sp"
                                 android:textStyle="bold" />
@@ -861,7 +861,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Ubicación y segundo plano"
+                            android:text="@string/ajustes_ubicacion_titulo"
                             android:textColor="@color/tinta"
                             android:textSize="15.5sp"
                             android:textStyle="bold" />
@@ -871,7 +871,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="Activa · Tu ubicación viaja cifrada (AES-256-GCM) a tu familia."
+                            android:text="@string/ajustes_ubicacion_activa"
                             android:textColor="@color/tinta_suave"
                             android:textSize="12sp" />
 
@@ -881,7 +881,7 @@
                             android:layout_height="38dp"
                             android:layout_marginTop="8dp"
                             android:background="@drawable/fondo_boton_secundario_verde"
-                            android:text="Permitir ubicación en segundo plano"
+                            android:text="@string/ajustes_btn_permiso_fondo"
                             android:textAllCaps="false"
                             android:textColor="@color/tinta"
                             android:textSize="12sp"
@@ -894,7 +894,7 @@
                             android:layout_height="38dp"
                             android:layout_marginTop="8dp"
                             android:background="@drawable/fondo_boton_peligro"
-                            android:text="Desactivar ubicación compartida"
+                            android:text="@string/ajustes_btn_desactivar_ubicacion"
                             android:textAllCaps="false"
                             android:textColor="@color/rojo_alerta"
                             android:textSize="12sp"
@@ -913,7 +913,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="Batería: comprobando…"
+                                android:text="@string/ajustes_bateria_comprobando"
                                 android:textColor="@color/tinta_suave"
                                 android:textSize="12sp" />
 
@@ -924,7 +924,7 @@
                                 android:background="@drawable/fondo_boton_secundario_verde"
                                 android:paddingStart="10dp"
                                 android:paddingEnd="10dp"
-                                android:text="Sin restricciones"
+                                android:text="@string/ajustes_btn_sin_restricciones"
                                 android:textAllCaps="false"
                                 android:textColor="@color/tinta"
                                 android:textSize="11.5sp"
@@ -937,7 +937,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:text="Inicio automático en segundo plano"
+                            android:text="@string/ajustes_sw_inicio_auto"
                             android:textColor="@color/tinta" />
 
                         <TextView
@@ -945,7 +945,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Servicio listo"
+                            android:text="@string/ajustes_inicio_listo"
                             android:textColor="@color/tinta_suave"
                             android:textSize="11.5sp" />
 
@@ -955,7 +955,7 @@
                             android:layout_height="38dp"
                             android:layout_marginTop="8dp"
                             android:background="@drawable/fondo_boton_secundario_verde"
-                            android:text="Ajustes de inicio automático"
+                            android:text="@string/ajustes_btn_inicio_fabricante"
                             android:textAllCaps="false"
                             android:textColor="@color/tinta"
                             android:textSize="12sp"
@@ -976,7 +976,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Copia de seguridad cifrada"
+                            android:text="@string/ajustes_respaldo_titulo"
                             android:textColor="@color/tinta"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -985,7 +985,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Guarda o restaura tu identidad Admin, URL del Worker y clave E2EE (.suricatabak)."
+                            android:text="@string/ajustes_respaldo_desc"
                             android:textColor="@color/tinta_suave"
                             android:textSize="11.5sp" />
 
@@ -1001,7 +1001,7 @@
                                 android:layout_height="38dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/fondo_boton_verde"
-                                android:text="Exportar"
+                                android:text="@string/ajustes_btn_exportar"
                                 android:textAllCaps="false"
                                 android:textColor="@color/blanco"
                                 android:textSize="12.5sp"
@@ -1014,7 +1014,7 @@
                                 android:layout_marginStart="8dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/fondo_boton_secundario_verde"
-                                android:text="Restaurar"
+                                android:text="@string/ajustes_btn_restaurar"
                                 android:textAllCaps="false"
                                 android:textColor="@color/tinta"
                                 android:textSize="12.5sp"
@@ -1043,7 +1043,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Widget de escritorio"
+                                android:text="@string/ajustes_widget_titulo"
                                 android:textColor="@color/tinta"
                                 android:textSize="14.5sp"
                                 android:textStyle="bold" />
@@ -1053,7 +1053,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Widgets activos: 0"
+                                android:text=""
                                 android:textColor="@color/tinta_suave"
                                 android:textSize="11.5sp" />
                         </LinearLayout>
@@ -1065,7 +1065,7 @@
                             android:background="@drawable/fondo_boton_secundario_verde"
                             android:paddingStart="12dp"
                             android:paddingEnd="12dp"
-                            android:text="Añadir"
+                            android:text="@string/ajustes_btn_anadir"
                             android:textAllCaps="false"
                             android:textColor="@color/tinta"
                             android:textSize="11.5sp"
@@ -1085,7 +1085,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Aplicación"
+                            android:text="@string/ajustes_app_titulo"
                             android:textColor="@color/tinta"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -1095,7 +1095,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Versión instalada: …"
+                            android:text="@string/ajustes_version_pendiente"
                             android:textColor="@color/menta_neon"
                             android:textSize="12sp" />
 
@@ -1104,7 +1104,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Comprueba nuevas versiones en GitHub."
+                            android:text="@string/ajustes_actualizacion_desc"
                             android:textColor="@color/tinta_suave"
                             android:textSize="11.5sp" />
 
@@ -1123,7 +1123,7 @@
                                 android:minHeight="38dp"
                                 android:paddingStart="10dp"
                                 android:paddingEnd="10dp"
-                                android:text="Comprobar actualización"
+                                android:text="@string/ajustes_btn_comprobar_act"
                                 android:textAllCaps="false"
                                 android:textColor="@color/tinta"
                                 android:textSize="12sp"
@@ -1137,10 +1137,55 @@
                                 android:layout_weight="1"
                                 android:background="@drawable/fondo_boton_secundario_verde"
                                 android:minHeight="38dp"
-                                android:text="GitHub"
+                                android:text="@string/ajustes_btn_github"
                                 android:textAllCaps="false"
                                 android:textColor="@color/tinta"
                                 android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/ajustes_idioma_lbl"
+                                    android:textColor="@color/tinta"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/txtIdiomaActual"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:text="@string/ajustes_idioma_sistema"
+                                    android:textColor="@color/tinta_suave"
+                                    android:textSize="11.5sp" />
+                            </LinearLayout>
+
+                            <Button
+                                android:id="@+id/btnCambiarIdioma"
+                                android:layout_width="wrap_content"
+                                android:layout_height="34dp"
+                                android:background="@drawable/fondo_boton_secundario_verde"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp"
+                                android:text="@string/ajustes_idioma_btn"
+                                android:textAllCaps="false"
+                                android:textColor="@color/tinta"
+                                android:textSize="11.5sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -1158,7 +1203,7 @@
                             android:ellipsize="end"
                             android:gravity="center"
                             android:maxLines="1"
-                            android:text="Made with ❤️ in Venezuela 🇻🇪 by @apostolwario"
+                            android:text="@string/ajustes_autoria"
                             android:textColor="@color/tinta_suave"
                             android:textSize="11sp" />
 
@@ -1171,7 +1216,7 @@
                             android:gravity="center"
                             android:paddingTop="4dp"
                             android:paddingBottom="2dp"
-                            android:text="Licencia GNU GPL v3.0 · Ver texto completo"
+                            android:text="@string/ajustes_licencia_btn"
                             android:textColor="@color/menta_neon"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -1205,7 +1250,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
                                 android:layout_weight="1"
-                                android:text="Servidor · sin comprobar"
+                                android:text="@string/servidor_sin_comprobar"
                                 android:textColor="@color/tinta"
                                 android:textSize="14.5sp"
                                 android:textStyle="bold" />
@@ -1219,7 +1264,7 @@
                                 android:paddingTop="4dp"
                                 android:paddingEnd="4dp"
                                 android:paddingBottom="4dp"
-                                android:text="Comprobar"
+                                android:text="@string/btn_comprobar"
                                 android:textColor="@color/menta_neon"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -1230,7 +1275,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="Toca «Comprobar» para medir latencia, versión del Worker y desfase de reloj."
+                            android:text="@string/servidor_detalle_inicial"
                             android:textColor="@color/tinta_suave"
                             android:textSize="11.5sp" />
                     </LinearLayout>

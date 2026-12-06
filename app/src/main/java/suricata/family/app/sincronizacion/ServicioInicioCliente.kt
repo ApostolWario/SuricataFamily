@@ -18,6 +18,7 @@ import android.os.IBinder
 import suricata.family.app.ActividadPrincipal
 import suricata.family.app.R
 import suricata.family.app.datos.BaseDatosSync
+import suricata.family.app.datos.GestorIdioma
 import suricata.family.app.datos.PreferenciasSeguras
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -141,23 +142,19 @@ class ServicioInicioCliente : Service() {
     }
 
     private fun construirNotificacionDiscreta(): Notification {
-        val prefs = PreferenciasSeguras(this)
-        val titulo = "Suricata Family"
-        val texto = if (prefs.compartirUbicacionConServidor) {
-            "Ubicación familiar cifrada activa"
-        } else {
-            "Sincronización familiar activa"
-        }
+        val ctx = GestorIdioma.aplicarContexto(this)
+        val titulo = ctx.getString(R.string.servicio_notif_titulo)
+        val texto = ctx.getString(R.string.servicio_notif_texto)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             if (nm != null && nm.getNotificationChannel(CANAL_ID) == null) {
                 val canal = NotificationChannel(
                     CANAL_ID,
-                    "Servicio en segundo plano",
+                    ctx.getString(R.string.servicio_notif_canal),
                     NotificationManager.IMPORTANCE_MIN
                 ).apply {
-                    description = "Mantiene actualizada la ubicación familiar cifrada en segundo plano."
+                    description = texto
                     setShowBadge(false)
                     setSound(null, null)
                     enableLights(false)

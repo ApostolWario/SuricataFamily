@@ -24,7 +24,7 @@
             android:background="@drawable/fondo_boton_secundario_verde"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:text="← Volver"
+            android:text="@string/btn_volver"
             android:textAllCaps="false"
             android:textColor="@color/verde_servidor"
             android:textSize="12sp"
@@ -53,7 +53,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Cliente"
+                android:text="@string/detalle_titulo_cliente"
                 android:textColor="@color/tinta"
                 android:textSize="17sp"
                 android:textStyle="bold" />
@@ -64,7 +64,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Panel del dispositivo vinculado"
+                android:text="@string/detalle_subtitulo_defecto"
                 android:textColor="@color/tinta_suave"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -121,7 +121,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
-                        android:text="Desconectado"
+                        android:text="@string/estado_desconectado"
                         android:textColor="@color/rojo_alerta"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -133,7 +133,7 @@
                         android:background="@drawable/fondo_boton_secundario_verde"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
-                        android:text="Comprobar"
+                        android:text="@string/btn_comprobar"
                         android:textAllCaps="false"
                         android:textColor="@color/verde_servidor"
                         android:textSize="12sp"
@@ -145,7 +145,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Última vez visto: nunca"
+                    android:text=""
                     android:textColor="@color/tinta"
                     android:textSize="13sp" />
 
@@ -154,7 +154,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Familia: sin configurar"
+                    android:text="@string/detalle_familia_sin_config"
                     android:textColor="@color/tinta_suave"
                     android:textSize="12sp"
                     android:typeface="monospace" />
@@ -165,7 +165,7 @@
                     android:layout_height="38dp"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/fondo_boton_secundario_verde"
-                    android:text="Personalizar avatar"
+                    android:text="@string/detalle_btn_avatar"
                     android:textAllCaps="false"
                     android:textColor="@color/tinta"
                     android:textSize="12.5sp"
@@ -185,7 +185,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Localización"
+                    android:text="@string/detalle_loc_titulo"
                     android:textColor="@color/tinta"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -194,7 +194,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Consulta la ubicación en vivo de este dispositivo a través de la nube familiar cifrada (E2EE)."
+                    android:text="@string/detalle_loc_desc"
                     android:textColor="@color/tinta_suave"
                     android:textSize="12sp" />
 
@@ -204,7 +204,7 @@
                     android:layout_height="44dp"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/fondo_boton_verde"
-                    android:text="Ubicar dispositivo en mapa"
+                    android:text="@string/detalle_btn_ubicar_mapa"
                     android:textAllCaps="false"
                     android:textColor="@color/blanco"
                     android:textSize="13.5sp"
@@ -225,7 +225,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Conexión y acceso del host"
+                    android:text="@string/detalle_admin_titulo"
                     android:textColor="@color/tinta"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -235,7 +235,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Revoca la confianza de este miembro para que deje de ver el mapa familiar."
+                    android:text="@string/detalle_admin_desc"
                     android:textColor="@color/tinta_suave"
                     android:textSize="12sp" />
 
@@ -245,7 +245,7 @@
                     android:layout_height="42dp"
                     android:layout_marginTop="12dp"
                     android:background="@drawable/fondo_boton_peligro"
-                    android:text="Expulsar de la familia"
+                    android:text="@string/detalle_btn_expulsar"
                     android:textAllCaps="false"
                     android:textColor="@color/rojo_alerta"
                     android:textSize="13sp"

@@ -2,6 +2,7 @@ package suricata.family.app.red
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -28,6 +29,7 @@ import android.widget.Toast
 import suricata.family.app.R
 import suricata.family.app.datos.BaseDatosSync
 import suricata.family.app.datos.DispositivoConfianza
+import suricata.family.app.datos.GestorIdioma
 import suricata.family.app.datos.PreferenciasSeguras
 import suricata.family.app.datos.RolRemoto
 import suricata.family.app.datos.SesionBloqueo
@@ -91,6 +93,10 @@ class ActividadMapaCliente : Activity() {
         if (!isFinishing && !isDestroyed && enVivoActivo) {
             solicitarUbicacionesAsync(encuadrarAlTerminar = false)
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(GestorIdioma.aplicarContexto(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -163,7 +169,7 @@ class ActividadMapaCliente : Activity() {
         val prefs = PreferenciasSeguras(this)
         return DispositivoConfianza(
             idDispositivo = ID_DISPOSITIVO_LOCAL_MAPA,
-            nombre = "Tú (${prefs.nombreDispositivoLocal})",
+            nombre = getString(R.string.mapa_tu_etiqueta, prefs.nombreDispositivoLocal),
             activo = true,
             enLinea = true,
             avatarLocalJson = prefs.avatarLocalJson
@@ -236,13 +242,13 @@ class ActividadMapaCliente : Activity() {
         btnAbrirMaps = findViewById(R.id.btnAbrirEnMapsExterno)
 
         if (modoTodos) {
-            txtTitulo.text = "Mapa familiar (${clientesObjetivo.size})"
-            txtSubtitulo.text = "Dispositivos en vivo · OpenStreetMap"
+            txtTitulo.text = getString(R.string.mapa_titulo_familiar, clientesObjetivo.size)
+            txtSubtitulo.text = getString(R.string.mapa_subtitulo_osm)
             scrollChipsClientes.visibility = View.VISIBLE
         } else {
             val unico = clientesObjetivo.first()
-            txtTitulo.text = "Ubicación · ${unico.nombre}"
-            txtSubtitulo.text = "Mapa interactivo · OpenStreetMap"
+            txtTitulo.text = getString(R.string.mapa_titulo_ubicacion, unico.nombre)
+            txtSubtitulo.text = getString(R.string.mapa_subtitulo_osm)
             scrollChipsClientes.visibility = View.GONE
         }
 
@@ -350,7 +356,7 @@ class ActividadMapaCliente : Activity() {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, webUri))
                 } catch (_: Exception) {
-                    Toast.makeText(this, "No se encontró ninguna app de mapas instalada.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.mapa_sin_app_mapas), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -358,11 +364,11 @@ class ActividadMapaCliente : Activity() {
 
     private fun actualizarBotonEnVivo() {
         if (enVivoActivo) {
-            btnAlternarEnVivo.text = "● En vivo"
+            btnAlternarEnVivo.text = getString(R.string.mapa_en_vivo)
             btnAlternarEnVivo.setBackgroundResource(R.drawable.fondo_pill_estado_verde)
             btnAlternarEnVivo.setTextColor(getColor(R.color.verde_ok))
         } else {
-            btnAlternarEnVivo.text = "⏸ Pausado"
+            btnAlternarEnVivo.text = getString(R.string.mapa_pausado)
             btnAlternarEnVivo.setBackgroundResource(R.drawable.fondo_tab_inactiva)
             btnAlternarEnVivo.setTextColor(getColor(R.color.tinta_suave))
         }
@@ -381,15 +387,11 @@ class ActividadMapaCliente : Activity() {
 
         progreso.visibility = View.VISIBLE
         btnActualizar.isEnabled = false
-        btnActualizar.text = "Consultando…"
+        btnActualizar.text = getString(R.string.mapa_actualizando)
         val yaTieneLectura = estadosPorId.values.any { it.ubicacion != null }
         if (!yaTieneLectura) {
             txtEstadoMapa.visibility = View.VISIBLE
-            txtEstadoMapa.text = if (modoTodos) {
-                "Consultando ubicaciones de ${clientesObjetivo.size} dispositivo(s) por HTTPS cifrado…"
-            } else {
-                "Consultando ubicación de ${clientesObjetivo.first().nombre} por HTTPS cifrado…"
-            }
+            txtEstadoMapa.text = getString(R.string.mapa_consultando_dispositivos)
             txtEstadoMapa.setTextColor(getColor(R.color.tinta))
         }
 
@@ -498,7 +500,7 @@ class ActividadMapaCliente : Activity() {
 
                 progreso.visibility = View.GONE
                 btnActualizar.isEnabled = true
-                btnActualizar.text = "Actualizar ahora"
+                btnActualizar.text = getString(R.string.mapa_actualizar_ahora)
 
                 if (ordenDinamico.isNotEmpty()) {
                     val nuevosMapa = LinkedHashMap<String, EstadoUbicacionMapa>()
@@ -524,14 +526,14 @@ class ActividadMapaCliente : Activity() {
                 val hora = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
 
                 if (modoTodos) {
-                    txtTitulo.text = "Mapa en vivo ($ubicados/${estadosPorId.size})"
-                    txtSubtitulo.text = "$enLinea en línea · Actualizado $hora"
+                    txtTitulo.text = getString(R.string.mapa_titulo_en_vivo_conteo, ubicados, estadosPorId.size)
+                    txtSubtitulo.text = getString(R.string.mapa_subtitulo_en_linea, enLinea, hora)
                 } else {
                     val unico = estadosPorId.values.firstOrNull()
                     txtSubtitulo.text = if (unico?.enLinea == true) {
-                        "En línea · Actualizado $hora"
+                        getString(R.string.mapa_subtitulo_unico_online, hora)
                     } else {
-                        "Desconectado · $hora"
+                        getString(R.string.mapa_subtitulo_unico_offline, hora)
                     }
                 }
 
@@ -568,7 +570,7 @@ class ActividadMapaCliente : Activity() {
 
         val ubicadosTotal = estadosPorId.values.count { it.ubicacion != null }
         val chipTodos = TextView(this).apply {
-            text = "Todos ($ubicadosTotal)"
+            text = getString(R.string.mapa_todos_chip, ubicadosTotal)
             setTextColor(getColor(R.color.verde_servidor))
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
@@ -629,11 +631,11 @@ class ActividadMapaCliente : Activity() {
 
             val sufijo = when {
                 estado.ubicacion != null && estado.enLinea -> "✓"
-                estado.ubicacion != null -> "últ."
-                !estado.enLinea -> "offline"
+                estado.ubicacion != null -> getString(R.string.mapa_sufijo_ult)
+                !estado.enLinea -> getString(R.string.mapa_sufijo_offline)
                 estado.error.contains("desactivada", ignoreCase = true) ||
-                    estado.error.contains("permiso", ignoreCase = true) -> "sin permiso"
-                estado.error.isNotBlank() -> "sin GPS"
+                    estado.error.contains("permiso", ignoreCase = true) -> getString(R.string.mapa_sufijo_sin_permiso)
+                estado.error.isNotBlank() -> getString(R.string.mapa_sufijo_sin_gps)
                 else -> "…"
             }
 
@@ -681,8 +683,8 @@ class ActividadMapaCliente : Activity() {
         }
         val u = estado.ubicacion
         if (u == null) {
-            txtCoordenadas.text = "${estado.cliente.nombre} · Sin lectura"
-            txtDetalleUbicacion.text = estado.error.ifBlank { "Esperando lectura de ubicación del Cliente…" }
+            txtCoordenadas.text = estado.cliente.nombre
+            txtDetalleUbicacion.text = estado.error.ifBlank { getString(R.string.mapa_esperando_ubicaciones) }
             btnAbrirMaps.isEnabled = false
             btnAbrirMaps.alpha = 0.5f
             return
@@ -692,11 +694,11 @@ class ActividadMapaCliente : Activity() {
         btnAbrirMaps.alpha = 1f
         val coords = String.format(Locale.US, "%.6f, %.6f", u.latitud, u.longitud)
         val hora = SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault()).format(Date(u.timestampUbicacion))
-        val precisionTxt = if (u.precisionMetros > 0f) "±${u.precisionMetros.toInt()} m" else "sin dato"
-        val estadoLinea = if (estado.enLinea) "En línea" else "Última lectura conocida"
+        val precisionTxt = if (u.precisionMetros > 0f) "±${u.precisionMetros.toInt()} m" else "GPS"
+        val estadoLinea = getString(if (estado.enLinea) R.string.estado_en_linea else R.string.mapa_ultima_lectura_conocida)
 
         txtCoordenadas.text = if (modoTodos) "${estado.cliente.nombre} · $coords" else coords
-        txtDetalleUbicacion.text = "$estadoLinea · Precisión: $precisionTxt · ${u.proveedor} · $hora"
+        txtDetalleUbicacion.text = "$estadoLinea · $precisionTxt · ${u.proveedor} · $hora"
     }
 
     private fun pintarMarcadoresEnMapa(encuadrarTodos: Boolean) {

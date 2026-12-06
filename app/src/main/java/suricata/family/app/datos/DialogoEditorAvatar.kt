@@ -115,11 +115,11 @@ object DialogoEditorAvatar {
             setPadding(dp(8), dp(9), dp(8), dp(9))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val tabIniciales = crearTabBtn("Iniciales")
-        val tabEmoji = crearTabBtn("Emoji").apply {
+        val tabIniciales = crearTabBtn(activity.getString(R.string.avatar_tab_iniciales))
+        val tabEmoji = crearTabBtn(activity.getString(R.string.avatar_tab_emoji)).apply {
             (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6)
         }
-        val tabFoto = crearTabBtn("Foto").apply {
+        val tabFoto = crearTabBtn(activity.getString(R.string.avatar_tab_foto)).apply {
             (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6)
         }
         filaModos.addView(tabIniciales)
@@ -136,7 +136,7 @@ object DialogoEditorAvatar {
             ).apply { topMargin = dp(12) }
         }
         val edtIniciales = EditText(activity).apply {
-            hint = "Iniciales (ej. ${AvatarMiembro.extraerIniciales(nombreMiembro)}) · vacío = auto"
+            hint = activity.getString(R.string.avatar_hint_iniciales, AvatarMiembro.extraerIniciales(nombreMiembro))
             setHintTextColor(colorTintaSuave)
             setTextColor(colorTinta)
             textSize = 13.5f
@@ -160,7 +160,7 @@ object DialogoEditorAvatar {
             ).apply { topMargin = dp(12) }
         }
         val edtEmoji = EditText(activity).apply {
-            hint = "Escribe cualquier emoji o elige uno abajo"
+            hint = activity.getString(R.string.avatar_hint_emoji)
             setHintTextColor(colorTintaSuave)
             setTextColor(colorTinta)
             textSize = 14f
@@ -230,7 +230,7 @@ object DialogoEditorAvatar {
             orientation = LinearLayout.HORIZONTAL
         }
         val btnElegirFoto = Button(activity).apply {
-            text = "Elegir foto de galería"
+            text = activity.getString(R.string.avatar_btn_elegir_foto)
             isAllCaps = false
             setTextColor(Color.WHITE)
             textSize = 12.5f
@@ -239,7 +239,7 @@ object DialogoEditorAvatar {
             layoutParams = LinearLayout.LayoutParams(0, dp(40), 1.4f)
         }
         val btnQuitarFoto = Button(activity).apply {
-            text = "Quitar foto"
+            text = activity.getString(R.string.avatar_btn_quitar_foto)
             isAllCaps = false
             setTextColor(colorTinta)
             textSize = 12f
@@ -250,7 +250,7 @@ object DialogoEditorAvatar {
             }
         }
         val txtNotaFoto = TextView(activity).apply {
-            text = "Se recorta en círculo y se cifra E2EE para compartirla con tu familia."
+            text = activity.getString(R.string.avatar_nota_foto)
             setTextColor(colorTintaSuave)
             textSize = 11f
             layoutParams = LinearLayout.LayoutParams(
@@ -274,7 +274,7 @@ object DialogoEditorAvatar {
             ).apply { topMargin = dp(14) }
         }
         val lblColor = TextView(activity).apply {
-            text = "Color:"
+            text = activity.getString(R.string.avatar_lbl_color)
             setTextColor(colorTinta)
             textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
@@ -283,8 +283,8 @@ object DialogoEditorAvatar {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { marginEnd = dp(8) }
         }
-        val tabColorFondo = crearTabBtn("Fondo")
-        val tabColorBorde = crearTabBtn("Borde").apply {
+        val tabColorFondo = crearTabBtn(activity.getString(R.string.avatar_tab_fondo))
+        val tabColorBorde = crearTabBtn(activity.getString(R.string.avatar_tab_borde)).apply {
             (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6)
         }
         filaObjetivoColor.addView(lblColor)
@@ -567,10 +567,10 @@ object DialogoEditorAvatar {
         val builder = AlertDialog.Builder(activity)
             .setTitle(titulo)
             .setView(scroll)
-            .setPositiveButton("Guardar") { _, _ ->
+            .setPositiveButton(activity.getString(R.string.btn_guardar)) { _, _ ->
                 val final = when {
                     estado.tipo == AvatarMiembro.TIPO_FOTO && estado.fotoBase64.isBlank() -> {
-                        Toast.makeText(activity, "Sin foto seleccionada: se guardará con iniciales.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, activity.getString(R.string.avatar_sin_foto_aviso), Toast.LENGTH_SHORT).show()
                         estado.copy(tipo = AvatarMiembro.TIPO_INICIALES)
                     }
                     estado.tipo == AvatarMiembro.TIPO_EMOJI && estado.texto.isBlank() -> {
@@ -580,7 +580,7 @@ object DialogoEditorAvatar {
                 }
                 onGuardar(final)
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(activity.getString(R.string.btn_cancelar), null)
 
         if (!textoRestablecer.isNullOrBlank() && onRestablecer != null) {
             builder.setNeutralButton(textoRestablecer) { _, _ -> onRestablecer() }

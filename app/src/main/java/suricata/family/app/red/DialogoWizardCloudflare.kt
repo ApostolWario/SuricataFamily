@@ -66,15 +66,13 @@ object DialogoWizardCloudflare {
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
         val txtGuiaTitulo = TextView(activity).apply {
-            text = "Permisos necesarios en tu API Token (capa gratuita)"
+            text = activity.getString(R.string.wizard_permisos_titulo)
             setTextColor(colorLavanda)
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
         }
         val txtGuiaDetalle = TextView(activity).apply {
-            text = "1. Account · Workers Scripts · Edit\n" +
-                "2. Account · D1 · Edit (o Write)\n" +
-                "3. Account · Account Settings · Read (opcional si pegas Account ID)"
+            text = activity.getString(R.string.wizard_permisos_detalle)
             setTextColor(colorSuave)
             textSize = 11.5f
             setLineSpacing(dp(2).toFloat(), 1f)
@@ -84,7 +82,7 @@ object DialogoWizardCloudflare {
             ).apply { topMargin = dp(4) }
         }
         val btnAbrirPanelTokens = Button(activity).apply {
-            text = "Crear API Token en Cloudflare ↗"
+            text = activity.getString(R.string.wizard_btn_abrir_tokens)
             isAllCaps = false
             setTextColor(colorTinta)
             textSize = 12f
@@ -111,7 +109,7 @@ object DialogoWizardCloudflare {
 
         // 2. Campo API Token + mostrar/ocultar
         val lblToken = TextView(activity).apply {
-            text = "API Token de Cloudflare"
+            text = activity.getString(R.string.wizard_lbl_token)
             setTextColor(colorTinta)
             textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
@@ -132,7 +130,7 @@ object DialogoWizardCloudflare {
         }
         var tokenVisible = false
         val edtToken = EditText(activity).apply {
-            hint = "Pega aquí tu Cloudflare API Token"
+            hint = activity.getString(R.string.wizard_hint_token)
             setHintTextColor(colorSuave)
             setTextColor(colorTinta)
             textSize = 12.5f
@@ -147,7 +145,7 @@ object DialogoWizardCloudflare {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val btnVerToken = Button(activity).apply {
-            text = "Ver"
+            text = activity.getString(R.string.wizard_btn_ver)
             isAllCaps = false
             setTextColor(colorTinta)
             textSize = 11.5f
@@ -163,7 +161,7 @@ object DialogoWizardCloudflare {
                 }
                 edtToken.typeface = Typeface.MONOSPACE
                 edtToken.setSelection(edtToken.text.length)
-                text = if (tokenVisible) "Ocult." else "Ver"
+                text = activity.getString(if (tokenVisible) R.string.wizard_btn_ocultar else R.string.wizard_btn_ver)
             }
         }
         filaToken.addView(edtToken)
@@ -171,7 +169,7 @@ object DialogoWizardCloudflare {
         raiz.addView(filaToken)
 
         val txtNotaSeguridad = TextView(activity).apply {
-            text = "Seguridad: tu token solo se usa en memoria durante el despliegue; nunca se guarda en el teléfono."
+            text = activity.getString(R.string.wizard_nota_seguridad)
             setTextColor(colorSuave)
             textSize = 11f
             layoutParams = LinearLayout.LayoutParams(
@@ -210,17 +208,17 @@ object DialogoWizardCloudflare {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(6) }
         }
-        val edtAccountId = crearInputAvanzado("Account ID (opcional, 32 hex; se detecta solo)")
-        val edtNombreWorker = crearInputAvanzado("Nombre Worker", DesplegadorCloudflare.NOMBRE_WORKER_DEFECTO)
-        val edtNombreDb = crearInputAvanzado("Nombre base D1", DesplegadorCloudflare.NOMBRE_DB_DEFECTO)
-        val edtSubdominio = crearInputAvanzado("Subdominio workers.dev (solo si cuenta nueva)")
+        val edtAccountId = crearInputAvanzado(activity.getString(R.string.wizard_hint_account))
+        val edtNombreWorker = crearInputAvanzado(activity.getString(R.string.wizard_hint_worker), DesplegadorCloudflare.NOMBRE_WORKER_DEFECTO)
+        val edtNombreDb = crearInputAvanzado(activity.getString(R.string.wizard_hint_db), DesplegadorCloudflare.NOMBRE_DB_DEFECTO)
+        val edtSubdominio = crearInputAvanzado(activity.getString(R.string.wizard_hint_sub))
         panelAvanzado.addView(edtAccountId)
         panelAvanzado.addView(edtNombreWorker)
         panelAvanzado.addView(edtNombreDb)
         panelAvanzado.addView(edtSubdominio)
 
         val btnToggleAvanzado = TextView(activity).apply {
-            text = "▸ Opciones avanzadas (Account ID, nombres)"
+            text = activity.getString(R.string.wizard_avanzado_cerrado)
             setTextColor(colorMenta)
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
@@ -228,7 +226,7 @@ object DialogoWizardCloudflare {
             setOnClickListener {
                 val abrir = panelAvanzado.visibility != View.VISIBLE
                 panelAvanzado.visibility = if (abrir) View.VISIBLE else View.GONE
-                text = if (abrir) "▾ Opciones avanzadas (Account ID, nombres)" else "▸ Opciones avanzadas (Account ID, nombres)"
+                text = activity.getString(if (abrir) R.string.wizard_avanzado_abierto else R.string.wizard_avanzado_cerrado)
             }
         }
         raiz.addView(btnToggleAvanzado)
@@ -285,7 +283,7 @@ object DialogoWizardCloudflare {
 
         // 5. Botones de acción dentro del diálogo (evita cierre accidental al pulsar)
         val btnDesplegar = Button(activity).apply {
-            text = "Desplegar Worker y D1 automáticamente"
+            text = activity.getString(R.string.wizard_btn_desplegar)
             isAllCaps = false
             setTextColor(Color.WHITE)
             textSize = 13f
@@ -307,7 +305,7 @@ object DialogoWizardCloudflare {
             ).apply { topMargin = dp(10) }
         }
         val btnCrearFamiliaAhora = Button(activity).apply {
-            text = "Crear familia (Admin)"
+            text = activity.getString(R.string.conexion_btn_crear_familia)
             isAllCaps = false
             setTextColor(Color.WHITE)
             textSize = 12.5f
@@ -316,7 +314,7 @@ object DialogoWizardCloudflare {
             layoutParams = LinearLayout.LayoutParams(0, dp(42), 1.3f)
         }
         val btnSoloUsarUrl = Button(activity).apply {
-            text = "Usar esta URL"
+            text = activity.getString(R.string.wizard_btn_usar_url)
             isAllCaps = false
             setTextColor(colorTinta)
             textSize = 12f
@@ -329,9 +327,9 @@ object DialogoWizardCloudflare {
         raiz.addView(filaPostExito)
 
         val dialog = AlertDialog.Builder(activity)
-            .setTitle("Asistente Cloudflare Workers + D1")
+            .setTitle(activity.getString(R.string.wizard_titulo))
             .setView(scroll)
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(activity.getString(R.string.btn_cerrar), null)
             .create()
 
         var desplegando = false
@@ -367,7 +365,7 @@ object DialogoWizardCloudflare {
             if (desplegando) return@setOnClickListener
             val token = edtToken.text.toString().trim()
             if (token.length < 20) {
-                Toast.makeText(activity, "Pega un API Token de Cloudflare válido.", Toast.LENGTH_LONG).show()
+                Toast.makeText(activity, activity.getString(R.string.wizard_token_invalido), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
 
@@ -380,7 +378,7 @@ object DialogoWizardCloudflare {
             }
             txtResultadoFinal.visibility = View.GONE
             filaPostExito.visibility = View.GONE
-            btnDesplegar.text = "Desplegando en Cloudflare…"
+            btnDesplegar.text = activity.getString(R.string.wizard_desplegando)
             bloquearEntradas(true)
 
             val cfg = DesplegadorCloudflare.ConfigDespliegue(
@@ -441,7 +439,8 @@ object DialogoWizardCloudflare {
                         }
                         txtResultadoFinal.setTextColor(colorTinta)
                         txtResultadoFinal.text = buildString {
-                            append("Servidor desplegado y listo:\n")
+                            append(activity.getString(R.string.wizard_exito_cabecera))
+                            append("\n")
                             append(res.urlWorker)
                             if (res.avisoSsl.isNotBlank()) {
                                 append("\n\n")
@@ -449,7 +448,7 @@ object DialogoWizardCloudflare {
                             }
                         }
                     }.onFailure { err ->
-                        btnDesplegar.text = "Reintentar despliegue"
+                        btnDesplegar.text = activity.getString(R.string.wizard_reintentar)
                         txtResultadoFinal.visibility = View.VISIBLE
                         txtResultadoFinal.background = GradientDrawable().apply {
                             setColor(activity.getColor(R.color.rojo_suave))
@@ -457,7 +456,7 @@ object DialogoWizardCloudflare {
                             cornerRadius = dp(10).toFloat()
                         }
                         txtResultadoFinal.setTextColor(colorTinta)
-                        txtResultadoFinal.text = "No se completó el despliegue:\n${err.message ?: "Error desconocido"}"
+                        txtResultadoFinal.text = "${activity.getString(R.string.wizard_error_cabecera)}\n${err.message ?: ""}"
                     }
                 }
             }

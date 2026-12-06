@@ -237,7 +237,7 @@ class ControladorMapaFamiliar(
                 try {
                     activity.startActivity(Intent(Intent.ACTION_VIEW, webUri))
                 } catch (_: Exception) {
-                    Toast.makeText(activity, "No se encontró ninguna app de mapas.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, activity.getString(R.string.mapa_sin_app_mapas), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -245,11 +245,11 @@ class ControladorMapaFamiliar(
 
     private fun actualizarBotonEnVivo() {
         if (enVivoActivo) {
-            btnAlternarEnVivo.text = "● En vivo"
+            btnAlternarEnVivo.text = activity.getString(R.string.mapa_en_vivo)
             btnAlternarEnVivo.setBackgroundResource(R.drawable.fondo_pill_estado_verde)
             btnAlternarEnVivo.setTextColor(activity.getColor(R.color.verde_ok))
         } else {
-            btnAlternarEnVivo.text = "⏸ Pausado"
+            btnAlternarEnVivo.text = activity.getString(R.string.mapa_pausado)
             btnAlternarEnVivo.setBackgroundResource(R.drawable.fondo_tab_inactiva)
             btnAlternarEnVivo.setTextColor(activity.getColor(R.color.tinta_suave))
         }
@@ -271,7 +271,7 @@ class ControladorMapaFamiliar(
         val yaTieneLectura = estadosPorId.values.any { it.ubicacion != null }
         if (!yaTieneLectura) {
             txtEstadoMapa.visibility = View.VISIBLE
-            txtEstadoMapa.text = "Actualizando ubicaciones familiares…"
+            txtEstadoMapa.text = activity.getString(R.string.mapa_actualizando_familia)
             txtEstadoMapa.setTextColor(activity.getColor(R.color.tinta))
         }
 
@@ -309,7 +309,7 @@ class ControladorMapaFamiliar(
                 }
             }
 
-            val nombreLocalEtiqueta = "Tú (${prefs.nombreDispositivoLocal})"
+            val nombreLocalEtiqueta = activity.getString(R.string.mapa_tu_etiqueta, prefs.nombreDispositivoLocal)
             val prevLocal = estadosPorId[idLocal]
             val avatarLocal = prefs.avatarLocalEfectivo()
             val pinLocal = EstadoPin(
@@ -378,9 +378,9 @@ class ControladorMapaFamiliar(
                 val ubicados = estadosPorId.values.count { it.ubicacion != null }
                 val hora = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
                 txtResumenMapa.text = if (prefs.tieneFamiliaConfigurada()) {
-                    "$ubicados/${estadosPorId.size} ubicados · $hora"
+                    activity.getString(R.string.mapa_resumen_ubicados, ubicados, estadosPorId.size, hora)
                 } else {
-                    "Sin familia · $hora"
+                    activity.getString(R.string.mapa_resumen_sin_familia, hora)
                 }
 
                 if (ubicados > 0) {
@@ -391,7 +391,7 @@ class ControladorMapaFamiliar(
                 } else {
                     txtEstadoMapa.visibility = View.VISIBLE
                     txtEstadoMapa.text = errorGeneral.ifBlank {
-                        errorLocal.ifBlank { "Crea una familia o únete en la pestaña Conexión." }
+                        errorLocal.ifBlank { activity.getString(R.string.mapa_crea_o_unete) }
                     }
                     txtEstadoMapa.setTextColor(activity.getColor(R.color.tinta))
                 }
@@ -409,7 +409,7 @@ class ControladorMapaFamiliar(
         val ubicadosTotal = estadosPorId.values.count { it.ubicacion != null }
 
         val chipTodos = TextView(activity).apply {
-            text = "Todos ($ubicadosTotal)"
+            text = activity.getString(R.string.mapa_todos_chip, ubicadosTotal)
             setTextColor(activity.getColor(R.color.menta_neon))
             textSize = 11.5f
             setTypeface(null, Typeface.BOLD)
@@ -470,9 +470,9 @@ class ControladorMapaFamiliar(
 
             val sufijo = when {
                 estado.ubicacion != null && estado.enLinea -> "✓"
-                estado.ubicacion != null -> "últ."
-                !estado.enLinea -> "offline"
-                estado.error.contains("permiso", ignoreCase = true) -> "sin permiso"
+                estado.ubicacion != null -> activity.getString(R.string.mapa_sufijo_ult)
+                !estado.enLinea -> activity.getString(R.string.mapa_sufijo_offline)
+                estado.error.contains("permiso", ignoreCase = true) -> activity.getString(R.string.mapa_sufijo_sin_permiso)
                 else -> "…"
             }
 
@@ -510,8 +510,8 @@ class ControladorMapaFamiliar(
     private fun actualizarDetalleSeleccionado() {
         val estado = estadosPorId[idSeleccionado] ?: estadosPorId.values.firstOrNull()
         if (estado == null) {
-            txtMiembroSeleccionado.text = "Sin miembros todavía"
-            txtDetalleSeleccionado.text = "Crea una familia o únete desde Conexión."
+            txtMiembroSeleccionado.text = activity.getString(R.string.mapa_sin_miembros)
+            txtDetalleSeleccionado.text = activity.getString(R.string.mapa_crea_o_unete)
             btnAbrirMaps.isEnabled = false
             btnAbrirMaps.alpha = 0.45f
             return
@@ -519,7 +519,7 @@ class ControladorMapaFamiliar(
         val u = estado.ubicacion
         if (u == null) {
             txtMiembroSeleccionado.text = estado.nombre
-            txtDetalleSeleccionado.text = estado.error.ifBlank { "Esperando ubicación…" }
+            txtDetalleSeleccionado.text = estado.error.ifBlank { activity.getString(R.string.mapa_esperando_ubicaciones) }
             btnAbrirMaps.isEnabled = false
             btnAbrirMaps.alpha = 0.45f
             return
@@ -529,7 +529,7 @@ class ControladorMapaFamiliar(
         btnAbrirMaps.alpha = 1f
         val hora = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(u.timestampUbicacion))
         val acc = if (u.precisionMetros > 0f) "±${u.precisionMetros.toInt()} m" else "GPS"
-        val linea = if (estado.enLinea) "En línea" else "Última lectura"
+        val linea = activity.getString(if (estado.enLinea) R.string.estado_en_linea else R.string.mapa_ultima_lectura)
         txtMiembroSeleccionado.text = estado.nombre
         txtDetalleSeleccionado.text = "$linea · $acc · $hora"
     }

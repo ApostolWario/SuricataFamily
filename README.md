@@ -19,7 +19,8 @@ Sin VPN, sin cuentas de terceros, sin librerías nativas y sin suscripciones.
 - **Avatares personalizables (E2EE)**: iniciales personalizadas, cualquier emoji o foto de la galería con colores libres de fondo y borde (paleta, deslizadores RGB y `#Hex`), sincronizados cifrados con la familia y personalizables también por miembro.
 - **Cifrado de conocimiento cero**: nombres, avatares y coordenadas se cifran exclusivamente en el teléfono (`AES-256-GCM`, claves protegidas en `AndroidKeyStore`). El servidor nunca recibe la clave familiar.
 - **Invitaciones de un solo uso**: roles automáticos (**Admin** / **Cliente**), códigos QR y enlaces `suricata://join` (o tokens `SURICATA1-…`) válidos durante 15 minutos y para un único uso.
-- **Segundo plano, widget y respaldo**: publicación periódica en segundo plano, widget de escritorio **Miembros en línea**, estado del servidor en vivo en **Ajustes** y copias de seguridad cifradas `.suricatabak`.
+- **Segundo plano, widget y respaldo**: publicación periódica en segundo plano, widget de escritorio **Familia en línea**, estado del servidor en vivo en **Ajustes** y copias de seguridad cifradas `.suricatabak`.
+- **Multi-idioma nativo**: soporte integrado para **Español, English, Português y Français** con detección automática del sistema y cambio instantáneo en **Ajustes → Aplicación → Idioma** (y ajustes por app en Android 13+).
 
 ## Documentación
 

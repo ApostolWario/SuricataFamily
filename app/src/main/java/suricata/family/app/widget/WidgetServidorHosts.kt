@@ -13,6 +13,7 @@ import suricata.family.app.ActividadPrincipal
 import suricata.family.app.R
 import suricata.family.app.datos.BaseDatosSync
 import suricata.family.app.datos.DispositivoConfianza
+import suricata.family.app.datos.GestorIdioma
 import suricata.family.app.red.ActividadDetalleCliente
 import suricata.family.app.red.ClienteNubeSuricata
 import java.text.SimpleDateFormat
@@ -123,8 +124,10 @@ class WidgetServidorHosts : AppWidgetProvider() {
             appWidgetId: Int,
             sondeando: Boolean
         ) {
+            val ctx = GestorIdioma.aplicarContexto(context)
             val vistas = RemoteViews(context.packageName, R.layout.widget_servidor_hosts)
             val hora = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            vistas.setTextViewText(R.id.btnWidgetServidorRefrescar, ctx.getString(R.string.btn_actualizar))
 
             val intentPrincipal = Intent(context, ActividadPrincipal::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -159,16 +162,16 @@ class WidgetServidorHosts : AppWidgetProvider() {
 
             val enLinea = ordenados.count { it.second }
             val resumen = when {
-                sondeando -> "Comprobando conexiones…"
-                ordenados.isEmpty() -> "Sin dispositivos vinculados · $hora"
-                else -> "$enLinea / ${ordenados.size} en línea · $hora"
+                sondeando -> ctx.getString(R.string.servidor_comprobando)
+                ordenados.isEmpty() -> "${ctx.getString(R.string.mapa_sin_miembros)} · $hora"
+                else -> "${ctx.getString(R.string.widget_resumen, enLinea, ordenados.size)} · $hora"
             }
             vistas.setTextViewText(R.id.txtWidgetServidorResumen, resumen)
 
             if (ordenados.isEmpty()) {
                 vistas.setTextViewText(
                     R.id.txtWidgetServidorVacio,
-                    "Sin dispositivos vinculados. Toca aquí para abrir Suricata Family."
+                    ctx.getString(R.string.widget_vacio)
                 )
                 vistas.setViewVisibility(R.id.txtWidgetServidorVacio, View.VISIBLE)
                 vistas.setViewVisibility(R.id.txtWidgetServidorMas, View.GONE)
@@ -190,7 +193,9 @@ class WidgetServidorHosts : AppWidgetProvider() {
                             if (conectado) R.drawable.esfera_conectado else R.drawable.esfera_desconectado
                         )
                         vistas.setTextViewText(fila.nombre, peer.nombre)
-                        val textoEstado = if (conectado) "En línea" else "Sin actividad"
+                        val textoEstado = ctx.getString(
+                            if (conectado) R.string.estado_en_linea else R.string.estado_sin_actividad
+                        )
                         vistas.setTextViewText(fila.estado, textoEstado)
                         vistas.setTextColor(fila.estado, if (conectado) colorConectado else colorDesconectado)
 

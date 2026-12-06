@@ -64,7 +64,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="Desconectado"
+                    android:text="@string/estado_desconectado"
                     android:textColor="@color/rojo_alerta"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -97,7 +97,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Última vez visto: nunca"
+                android:text=""
                 android:textColor="@color/tinta_suave"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -120,7 +120,7 @@
             android:layout_height="38dp"
             android:layout_weight="1"
             android:background="@drawable/fondo_boton_secundario"
-            android:text="Probar conexión"
+            android:text="@string/conexion_btn_probar"
             android:textAllCaps="false"
             android:textColor="@color/violeta"
             android:textSize="12sp"
@@ -134,7 +134,7 @@
             android:background="@drawable/fondo_boton_peligro"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:text="Revocar"
+            android:text="@string/conexion_btn_revocar"
             android:textAllCaps="false"
             android:textColor="@color/rojo_alerta"
             android:textSize="12sp"

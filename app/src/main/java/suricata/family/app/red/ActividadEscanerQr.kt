@@ -32,6 +32,7 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import suricata.family.app.R
+import suricata.family.app.datos.GestorIdioma
 import suricata.family.app.datos.PreferenciasSeguras
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
@@ -115,6 +116,10 @@ class ActividadEscanerQr : Activity() {
                 mostrarErrorYPermitirSalida("No se pudo abrir la cámara (código $error).")
             }
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(GestorIdioma.aplicarContexto(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -387,7 +392,7 @@ class ActividadEscanerQr : Activity() {
                 if (linternaEncendida) CaptureRequest.FLASH_MODE_TORCH else CaptureRequest.FLASH_MODE_OFF
             )
             sesion.setRepeatingRequest(builder.build(), null, handlerCamara)
-            btnLinterna.text = if (linternaEncendida) "Apagar" else "Linterna"
+            btnLinterna.text = getString(if (linternaEncendida) R.string.qr_linterna_apagar else R.string.qr_linterna)
         } catch (_: Exception) {
             linternaEncendida = !linternaEncendida
         }
