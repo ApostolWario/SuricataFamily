@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema.Servidor" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">@color/violeta</item>
+        <item name="android:colorPrimaryDark">@color/fondo_oscuro</item>
+        <item name="android:colorAccent">@color/menta_neon</item>
+        <item name="android:windowBackground">@color/fondo_oscuro</item>
+        <item name="android:statusBarColor">@color/fondo_oscuro</item>
+        <item name="android:navigationBarColor">@color/barra_navegacion</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:textColorPrimary">@color/tinta</item>
+        <item name="android:textColorSecondary">@color/tinta_suave</item>
+        <item name="android:textColorHint">@color/tinta_suave</item>
+    </style>
+
+    <style name="Tema.Suricata" parent="Tema.Servidor" />
+
+    <style name="Tema.Transparente" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+</resources>

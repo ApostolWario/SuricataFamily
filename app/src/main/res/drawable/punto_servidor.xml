@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Punto de estado del servidor. Se colorea por código (setBackgroundTintList):
+     gris = sin comprobar, naranja = comprobando, verde = en línea, rojo = no responde. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/tinta_suave" />
+</shape>

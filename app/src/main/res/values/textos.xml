@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre_app">Suricata Family</string>
+    <string name="subtitulo_app">Mapa familiar privado · E2EE</string>
+    <string name="widget_servidor_nombre">Familia en línea</string>
+    <string name="widget_servidor_descripcion">Muestra los miembros de Suricata Family en línea y abre su detalle o mapa.</string>
+
+    <string name="tab_clientes">Mapa</string>
+    <string name="tab_red">Conexión</string>
+    <string name="tab_ajustes">Ajustes</string>
+</resources>

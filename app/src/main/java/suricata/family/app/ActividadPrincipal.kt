@@ -1,0 +1,1649 @@
+package suricata.family.app
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.InputType
+import android.view.LayoutInflater
+import android.view.View
+import android.view.WindowInsets
+import android.webkit.WebView
+import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+import suricata.family.app.datos.AvatarMiembro
+import suricata.family.app.datos.BaseDatosSync
+import suricata.family.app.datos.DialogoEditorAvatar
+import suricata.family.app.datos.DispositivoConfianza
+import suricata.family.app.datos.PreferenciasSeguras
+import suricata.family.app.datos.RolFamiliar
+import suricata.family.app.datos.RolRemoto
+import suricata.family.app.datos.SesionBloqueo
+import suricata.family.app.red.ActividadDetalleCliente
+import suricata.family.app.red.ActividadEscanerQr
+import suricata.family.app.red.ClienteNubeSuricata
+import suricata.family.app.red.ComprobadorActualizaciones
+import suricata.family.app.red.ControladorMapaFamiliar
+import suricata.family.app.red.DatosQrVinculacion
+import suricata.family.app.red.InfoActualizacion
+import suricata.family.app.red.ProveedorQrServidor
+import suricata.family.app.red.QrVinculacion
+import suricata.family.app.red.UbicacionLocal
+import suricata.family.app.seguridad.GestorPermisosAlmacenamiento
+import suricata.family.app.seguridad.GestorRespaldoServidor
+import suricata.family.app.seguridad.GestorVisibilidad
+import suricata.family.app.sincronizacion.GestorInicioAutomatico
+import suricata.family.app.sincronizacion.ServicioInicioCliente
+import suricata.family.app.widget.WidgetServidorHosts
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.Executors
+
+/**
+ * Pantalla principal de Suricata Family (Cloudflare Workers + D1 con cifrado extremo a extremo AES-256-GCM):
+ * - Pestaña 1 (Mapa): mapa interactivo en vivo con todos los miembros de la familia.
+ * - Pestaña 2 (Conexión): servidor Cloudflare, crear familia (Admin), invitar QR/enlace, unirse (Cliente) y miembros.
+ * - Pestaña 3 (Ajustes): rol automático, ubicación/batería/segundo plano, copia cifrada, widget, app y actividad 24 h.
+ */
+class ActividadPrincipal : Activity() {
+
+    private lateinit var prefs: PreferenciasSeguras
+    private lateinit var db: BaseDatosSync
+
+    private val ejecutor = Executors.newCachedThreadPool()
+    private val handler = Handler(Looper.getMainLooper())
+    private var pestanaActual: Int = TAB_CLIENTES_SERVIDOR
+
+    // Cabecera
+    private lateinit var contenedorRaizApp: View
+    private lateinit var raizPrincipal: View
+    private lateinit var imgLogoCabecera: ImageView
+    private lateinit var txtTituloCabecera: TextView
+    private lateinit var txtSubtituloCabecera: TextView
+    private lateinit var badgeRolCabecera: TextView
+
+    // Paneles principales
+    private lateinit var panelMapaPrincipal: View
+    private lateinit var scrollPanelSecundario: View
+    private lateinit var panelRed: View
+    private lateinit var panelSeguridad: View
+
+    // Navegación inferior
+    private lateinit var barraInferiorNav: View
+    private lateinit var tabClientesServidor: TextView
+    private lateinit var tabRed: TextView
+    private lateinit var tabSeguridad: TextView
+
+    // Pestaña Mapa
+    private lateinit var bannerPermisoUbicacionMapa: View
+    private lateinit var btnConcederPermisoUbicacionMapa: Button
+    private lateinit var mapaFamiliar: ControladorMapaFamiliar
+
+    // Pestaña Conexión
+    private lateinit var chipRedLocal: View
+    private lateinit var imgRedLocal: ImageView
+    private lateinit var btnPersonalizarAvatar: Button
+    private lateinit var txtTituloDispositivoRed: TextView
+    private lateinit var txtInfoDispositivoLocal: TextView
+    private lateinit var edtNombreDispositivo: EditText
+    private lateinit var btnGuardarNombreDispositivo: Button
+    private lateinit var swServicioRedActivo: Switch
+    private lateinit var seccionControlesServidor: View
+    private lateinit var edtUrlServidorNube: EditText
+    private lateinit var btnProbarServidorNube: Button
+    private lateinit var btnCrearFamiliaNube: Button
+    private lateinit var cajaCodigoVinculacion: View
+    private lateinit var txtCodigoVinculacion: TextView
+    private lateinit var txtExpiraCodigo: TextView
+    private lateinit var contenedorQrVinculacion: View
+    private lateinit var imgQrVinculacion: ImageView
+    private lateinit var txtAvisoQrVinculacion: TextView
+    private lateinit var filaAccionesEnlaceDespliegue: View
+    private lateinit var btnCopiarEnlaceDespliegue: Button
+    private lateinit var btnCompartirEnlaceDespliegue: Button
+    private lateinit var btnGenerarEnlaceRemoto: Button
+    private lateinit var btnAbandonarFamilia: Button
+
+    // Unirse (Cliente)
+    private lateinit var tarjetaConectarServidorCliente: View
+    private lateinit var btnEscanearQr: Button
+    private lateinit var btnPegarEnlaceDespliegueCliente: Button
+
+    // Miembros vinculados
+    private lateinit var txtContadorConfianza: TextView
+    private lateinit var txtSinConfianza: TextView
+    private lateinit var contenedorConfianza: LinearLayout
+
+    // Pestaña Ajustes
+    private lateinit var txtRolActualDispositivo: TextView
+    private lateinit var txtEstadoUbicacionCliente: TextView
+    private lateinit var btnPermisoUbicacionFondo: Button
+    private lateinit var btnAlternarUbicacionCliente: Button
+    private lateinit var txtEstadoBateriaRed: TextView
+    private lateinit var btnValidarBateriaRed: Button
+    private lateinit var swIniciarSistema: Switch
+    private lateinit var txtEstadoInicioAuto: TextView
+    private lateinit var btnAjustesInicioAutoFabricante: Button
+    private lateinit var tarjetaRespaldoServidor: View
+    private lateinit var btnExportarRespaldoServidor: Button
+    private lateinit var btnRestaurarRespaldoServidor: Button
+    private lateinit var txtEstadoWidgetServidor: TextView
+    private lateinit var btnFijarWidgetServidor: Button
+    private lateinit var txtVersionAppActual: TextView
+    private lateinit var txtEstadoActualizacion: TextView
+    private lateinit var btnComprobarActualizaciones: Button
+    private lateinit var btnAbrirRepositorioGitHub: Button
+    private lateinit var puntoEstadoServidor: View
+    private lateinit var txtEstadoServidorTitulo: TextView
+    private lateinit var txtEstadoServidorDetalle: TextView
+    private lateinit var btnComprobarServidor: TextView
+
+    private var ignorandoSwitches: Boolean = false
+    private var ultimoCodigoQrGenerado: String = ""
+    private var contrasenaExportarRespaldoPendiente: String = ""
+    private var controladorFotoAvatarPendiente: DialogoEditorAvatar.ControladorFoto? = null
+    private var sondandoServidor: Boolean = false
+    private var ultimaSondaServidorMs: Long = 0L
+    private var ultimoEstadoServidor: Boolean? = null
+
+    private val receptorActualizaciones = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == AvisosUi.ACCION_ACTUALIZAR_UI) {
+                refrescarTodaLaInterfaz()
+            }
+        }
+    }
+
+    private val refrescoPeriodico = object : Runnable {
+        override fun run() {
+            actualizarEstadoCodigoVinculacion()
+            refrescarListaConfianza()
+            handler.postDelayed(this, 1_500L)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        prefs = PreferenciasSeguras(this)
+        db = BaseDatosSync.obtener(this)
+
+        setTheme(R.style.Tema_Servidor)
+        super.onCreate(savedInstanceState)
+
+        capturarDeepLinkDespliegue(intent)
+
+        setContentView(R.layout.actividad_principal)
+        enlazarVistas()
+        aplicarEstilosIniciales()
+        aplicarWindowInsets()
+        configurarEventos()
+        cargarValoresIniciales()
+
+        if (prefs.iniciarConSistema && prefs.servicioActivo && prefs.tieneFamiliaConfigurada()) {
+            GestorInicioAutomatico.asegurarClienteActivo(
+                this,
+                "ActividadPrincipal",
+                forzarServicioPrimerPlano = true
+            )
+        }
+
+        val tabSolicitada = intent?.getIntExtra(EXTRA_TAB_INICIAL, -1) ?: -1
+        val tabInicial = when (tabSolicitada) {
+            TAB_CLIENTES_SERVIDOR, TAB_RED, TAB_SEGURIDAD -> tabSolicitada
+            else -> TAB_CLIENTES_SERVIDOR
+        }
+        seleccionarPestana(tabInicial)
+        refrescarTodaLaInterfaz()
+        consumirUriDesplieguePendienteSiExiste()
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        capturarDeepLinkDespliegue(intent)
+        val tabSolicitada = intent?.getIntExtra(EXTRA_TAB_INICIAL, -1) ?: -1
+        if (tabSolicitada == TAB_CLIENTES_SERVIDOR || tabSolicitada == TAB_RED || tabSolicitada == TAB_SEGURIDAD) {
+            seleccionarPestana(tabSolicitada)
+        }
+        consumirUriDesplieguePendienteSiExiste()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filtro = IntentFilter(AvisosUi.ACCION_ACTUALIZAR_UI)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receptorActualizaciones, filtro, RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(receptorActualizaciones, filtro)
+        }
+    }
+
+    override fun onStop() {
+        try {
+            unregisterReceiver(receptorActualizaciones)
+        } catch (_: Exception) {
+        }
+        handler.removeCallbacks(refrescoPeriodico)
+        super.onStop()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (SesionBloqueo.estaEnFlujoExterno()) {
+            SesionBloqueo.finalizarFlujoExterno()
+        }
+        capturarDeepLinkDespliegue(intent)
+
+        if (prefs.iniciarConSistema && prefs.servicioActivo && prefs.tieneFamiliaConfigurada() && !ServicioInicioCliente.estaEnEjecucion()) {
+            GestorInicioAutomatico.asegurarClienteActivo(
+                this,
+                "ActividadPrincipal",
+                forzarServicioPrimerPlano = true
+            )
+        }
+
+        refrescarTodaLaInterfaz()
+        consumirUriDesplieguePendienteSiExiste()
+        if (pestanaActual == TAB_CLIENTES_SERVIDOR && ::mapaFamiliar.isInitialized) {
+            mapaFamiliar.activar(forzarConsulta = true)
+        }
+        handler.removeCallbacks(refrescoPeriodico)
+        handler.post(refrescoPeriodico)
+    }
+
+    override fun onPause() {
+        if (::mapaFamiliar.isInitialized) {
+            mapaFamiliar.pausar()
+        }
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        ejecutor.shutdownNow()
+        if (::mapaFamiliar.isInitialized) {
+            mapaFamiliar.destruir()
+        }
+        super.onDestroy()
+    }
+
+    @Deprecated("Resultado de Activity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data == null) {
+            if (requestCode == REQ_EXPORTAR_RESPALDO_SERVIDOR) {
+                contrasenaExportarRespaldoPendiente = ""
+            }
+            return
+        }
+
+        when (requestCode) {
+            REQ_ESCANEAR_QR -> {
+                val datos = DatosQrVinculacion(
+                    urlServidor = data.getStringExtra(ActividadEscanerQr.EXTRA_URL_SERVIDOR).orEmpty(),
+                    idFamilia = data.getStringExtra(ActividadEscanerQr.EXTRA_ID_FAMILIA).orEmpty(),
+                    codigo = data.getStringExtra(ActividadEscanerQr.EXTRA_CODIGO).orEmpty(),
+                    claveFamiliaBase64 = data.getStringExtra(ActividadEscanerQr.EXTRA_CLAVE_FAMILIA).orEmpty(),
+                    nombre = data.getStringExtra(ActividadEscanerQr.EXTRA_NOMBRE).orEmpty().ifBlank { "Suricata Family" }
+                )
+                procesarDatosInvitacion(datos)
+            }
+            REQ_EXPORTAR_RESPALDO_SERVIDOR -> {
+                val uri = data.data ?: run {
+                    contrasenaExportarRespaldoPendiente = ""
+                    return
+                }
+                val pass = contrasenaExportarRespaldoPendiente
+                contrasenaExportarRespaldoPendiente = ""
+                if (pass.length >= 6) {
+                    exportarRespaldoServidorEnUri(uri, pass)
+                }
+            }
+            REQ_IMPORTAR_RESPALDO_SERVIDOR -> data.data?.let { mostrarDialogoContrasenaRestaurarServidor(it) }
+            REQ_FOTO_AVATAR_PROPIO -> data.data?.let { uri ->
+                val controlador = controladorFotoAvatarPendiente ?: return
+                ejecutor.execute {
+                    val res = try {
+                        Result.success(AvatarMiembro.comprimirFotoDesdeUri(applicationContext, uri))
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        res.onSuccess { b64 ->
+                            controlador.alRecibirFotoBase64(b64)
+                        }.onFailure { err ->
+                            Toast.makeText(this, err.message ?: "No se pudo cargar la foto.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_PERMISO_CAMARA) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                abrirEscanerQr()
+            } else {
+                Toast.makeText(this, "Se necesita permiso de cámara para escanear el QR.", Toast.LENGTH_LONG).show()
+            }
+        } else if (requestCode == REQ_PERMISO_UBICACION) {
+            val concedido = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+            if (concedido) {
+                prefs.compartirUbicacionConServidor = true
+                Toast.makeText(
+                    this,
+                    "Permiso concedido. Para actualizar con la app cerrada elige «Permitir todo el tiempo» en Ajustes.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            actualizarEstadoUbicacionCliente()
+            if (concedido && ::mapaFamiliar.isInitialized) {
+                mapaFamiliar.refrescarAhora(encuadrar = true)
+            }
+        }
+    }
+
+    private fun enlazarVistas() {
+        contenedorRaizApp = findViewById(R.id.contenedorRaizApp)
+        raizPrincipal = findViewById(R.id.raizPrincipal)
+        imgLogoCabecera = findViewById(R.id.imgLogoCabecera)
+        txtTituloCabecera = findViewById(R.id.txtTituloCabecera)
+        txtSubtituloCabecera = findViewById(R.id.txtSubtituloCabecera)
+        badgeRolCabecera = findViewById(R.id.badgeRolCabecera)
+
+        panelMapaPrincipal = findViewById(R.id.panelMapaPrincipal)
+        scrollPanelSecundario = findViewById(R.id.scrollPanelSecundario)
+        panelRed = findViewById(R.id.panelRed)
+        panelSeguridad = findViewById(R.id.panelSeguridad)
+
+        barraInferiorNav = findViewById(R.id.barraInferiorNav)
+        tabClientesServidor = findViewById(R.id.tabClientesServidor)
+        tabRed = findViewById(R.id.tabRed)
+        tabSeguridad = findViewById(R.id.tabSeguridad)
+
+        bannerPermisoUbicacionMapa = findViewById(R.id.bannerPermisoUbicacionMapa)
+        btnConcederPermisoUbicacionMapa = findViewById(R.id.btnConcederPermisoUbicacionMapa)
+
+        mapaFamiliar = ControladorMapaFamiliar(
+            activity = this,
+            db = db,
+            prefs = prefs,
+            webMapa = findViewById<WebView>(R.id.webMapaPrincipal),
+            progreso = findViewById<ProgressBar>(R.id.progresoMapaPrincipal),
+            txtEstadoMapa = findViewById(R.id.txtEstadoMapaPrincipal),
+            btnAlternarEnVivo = findViewById(R.id.btnEnVivoMapaPrincipal),
+            txtResumenMapa = findViewById(R.id.txtResumenMapaPrincipal),
+            contenedorChips = findViewById(R.id.contenedorChipsMapaPrincipal),
+            txtMiembroSeleccionado = findViewById(R.id.txtMiembroSeleccionadoMapa),
+            txtDetalleSeleccionado = findViewById(R.id.txtDetalleSeleccionadoMapa),
+            btnZoomMas = findViewById(R.id.btnZoomMasMapaPrincipal),
+            btnZoomMenos = findViewById(R.id.btnZoomMenosMapaPrincipal),
+            btnCentrar = findViewById(R.id.btnCentrarMapaPrincipal),
+            btnRefrescar = findViewById(R.id.btnRefrescarMapaPrincipal),
+            btnAbrirMaps = findViewById(R.id.btnAbrirMapsPrincipal)
+        ).also { it.inicializar() }
+
+        chipRedLocal = findViewById(R.id.chipRedLocal)
+        imgRedLocal = findViewById(R.id.imgRedLocal)
+        btnPersonalizarAvatar = findViewById(R.id.btnPersonalizarAvatar)
+        txtTituloDispositivoRed = findViewById(R.id.txtTituloDispositivoRed)
+        txtInfoDispositivoLocal = findViewById(R.id.txtInfoDispositivoLocal)
+        edtNombreDispositivo = findViewById(R.id.edtNombreDispositivo)
+        btnGuardarNombreDispositivo = findViewById(R.id.btnGuardarNombreDispositivo)
+        swServicioRedActivo = findViewById(R.id.swServicioRedActivo)
+        seccionControlesServidor = findViewById(R.id.seccionControlesServidor)
+        edtUrlServidorNube = findViewById(R.id.edtUrlServidorNube)
+        btnProbarServidorNube = findViewById(R.id.btnProbarServidorNube)
+        btnCrearFamiliaNube = findViewById(R.id.btnCrearFamiliaNube)
+        cajaCodigoVinculacion = findViewById(R.id.cajaCodigoVinculacion)
+        txtCodigoVinculacion = findViewById(R.id.txtCodigoVinculacion)
+        txtExpiraCodigo = findViewById(R.id.txtExpiraCodigo)
+        contenedorQrVinculacion = findViewById(R.id.contenedorQrVinculacion)
+        imgQrVinculacion = findViewById(R.id.imgQrVinculacion)
+        txtAvisoQrVinculacion = findViewById(R.id.txtAvisoQrVinculacion)
+        filaAccionesEnlaceDespliegue = findViewById(R.id.filaAccionesEnlaceDespliegue)
+        btnCopiarEnlaceDespliegue = findViewById(R.id.btnCopiarEnlaceDespliegue)
+        btnCompartirEnlaceDespliegue = findViewById(R.id.btnCompartirEnlaceDespliegue)
+        btnGenerarEnlaceRemoto = findViewById(R.id.btnGenerarEnlaceRemoto)
+        btnAbandonarFamilia = findViewById(R.id.btnAbandonarFamilia)
+
+        tarjetaConectarServidorCliente = findViewById(R.id.tarjetaConectarServidorCliente)
+        btnEscanearQr = findViewById(R.id.btnEscanearQr)
+        btnPegarEnlaceDespliegueCliente = findViewById(R.id.btnPegarEnlaceDespliegueCliente)
+
+        txtContadorConfianza = findViewById(R.id.txtContadorConfianza)
+        txtSinConfianza = findViewById(R.id.txtSinConfianza)
+        contenedorConfianza = findViewById(R.id.contenedorConfianza)
+
+        txtRolActualDispositivo = findViewById(R.id.txtRolActualDispositivo)
+        txtEstadoUbicacionCliente = findViewById(R.id.txtEstadoUbicacionCliente)
+        btnPermisoUbicacionFondo = findViewById(R.id.btnPermisoUbicacionFondo)
+        btnAlternarUbicacionCliente = findViewById(R.id.btnAlternarUbicacionCliente)
+        txtEstadoBateriaRed = findViewById(R.id.txtEstadoBateriaRed)
+        btnValidarBateriaRed = findViewById(R.id.btnValidarBateriaRed)
+        swIniciarSistema = findViewById(R.id.swIniciarSistema)
+        txtEstadoInicioAuto = findViewById(R.id.txtEstadoInicioAuto)
+        btnAjustesInicioAutoFabricante = findViewById(R.id.btnAjustesInicioAutoFabricante)
+        tarjetaRespaldoServidor = findViewById(R.id.tarjetaRespaldoServidor)
+        btnExportarRespaldoServidor = findViewById(R.id.btnExportarRespaldoServidor)
+        btnRestaurarRespaldoServidor = findViewById(R.id.btnRestaurarRespaldoServidor)
+        txtEstadoWidgetServidor = findViewById(R.id.txtEstadoWidgetServidor)
+        btnFijarWidgetServidor = findViewById(R.id.btnFijarWidgetServidor)
+        txtVersionAppActual = findViewById(R.id.txtVersionAppActual)
+        txtEstadoActualizacion = findViewById(R.id.txtEstadoActualizacion)
+        btnComprobarActualizaciones = findViewById(R.id.btnComprobarActualizaciones)
+        btnAbrirRepositorioGitHub = findViewById(R.id.btnAbrirRepositorioGitHub)
+        puntoEstadoServidor = findViewById(R.id.puntoEstadoServidor)
+        txtEstadoServidorTitulo = findViewById(R.id.txtEstadoServidorTitulo)
+        txtEstadoServidorDetalle = findViewById(R.id.txtEstadoServidorDetalle)
+        btnComprobarServidor = findViewById(R.id.btnComprobarServidor)
+    }
+
+    private fun aplicarEstilosIniciales() {
+        val menta = getColor(R.color.menta_neon)
+        val tinta = getColor(R.color.tinta)
+        raizPrincipal.setBackgroundResource(R.drawable.fondo_pantalla_clara_servidor)
+        txtTituloCabecera.text = getString(R.string.nombre_app)
+        txtSubtituloCabecera.text = getString(R.string.subtitulo_app)
+        tabClientesServidor.text = getString(R.string.tab_clientes)
+        tabRed.text = getString(R.string.tab_red)
+        tabSeguridad.text = getString(R.string.tab_ajustes)
+        btnPersonalizarAvatar.setTextColor(tinta)
+        btnGuardarNombreDispositivo.setTextColor(tinta)
+        btnValidarBateriaRed.setTextColor(tinta)
+        txtContadorConfianza.setTextColor(menta)
+        txtRolActualDispositivo.setTextColor(menta)
+        btnComprobarServidor.setTextColor(menta)
+    }
+
+    private fun aplicarWindowInsets() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(0, mask)
+        }
+        val cabecera = findViewById<View>(R.id.cabeceraPrincipal)
+        val padTopBase = cabecera.paddingTop
+        val padBottomBarraBase = barraInferiorNav.paddingBottom
+        contenedorRaizApp.setOnApplyWindowInsetsListener { _, insets ->
+            val top: Int
+            val bottom: Int
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val sys = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                top = sys.top
+                bottom = sys.bottom
+            } else {
+                @Suppress("DEPRECATION")
+                top = insets.systemWindowInsetTop
+                @Suppress("DEPRECATION")
+                bottom = insets.systemWindowInsetBottom
+            }
+            cabecera.setPadding(cabecera.paddingLeft, padTopBase + top, cabecera.paddingRight, cabecera.paddingBottom)
+            barraInferiorNav.setPadding(
+                barraInferiorNav.paddingLeft,
+                barraInferiorNav.paddingTop,
+                barraInferiorNav.paddingRight,
+                padBottomBarraBase + bottom
+            )
+            insets
+        }
+        contenedorRaizApp.requestApplyInsets()
+    }
+
+    private fun configurarEventos() {
+        tabClientesServidor.setOnClickListener { seleccionarPestana(TAB_CLIENTES_SERVIDOR) }
+        tabRed.setOnClickListener { seleccionarPestana(TAB_RED) }
+        tabSeguridad.setOnClickListener { seleccionarPestana(TAB_SEGURIDAD) }
+
+        btnConcederPermisoUbicacionMapa.setOnClickListener {
+            solicitarPermisoUbicacionBasico()
+        }
+
+        val abrirEditorAvatarPropio = View.OnClickListener { mostrarEditorAvatarPropio() }
+        chipRedLocal.setOnClickListener(abrirEditorAvatarPropio)
+        btnPersonalizarAvatar.setOnClickListener(abrirEditorAvatarPropio)
+
+        btnGuardarNombreDispositivo.setOnClickListener {
+            val nombre = edtNombreDispositivo.text.toString().trim()
+            if (nombre.isEmpty()) {
+                Toast.makeText(this, "Introduce un nombre válido.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            prefs.nombreDispositivoLocal = nombre
+            Toast.makeText(this, "Nombre guardado: $nombre", Toast.LENGTH_SHORT).show()
+            if (prefs.tieneFamiliaConfigurada()) {
+                ejecutor.execute {
+                    try {
+                        ClienteNubeSuricata.actualizarNombreEnNube(applicationContext)
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+            actualizarInfoDispositivoLocal()
+        }
+
+        swServicioRedActivo.setOnCheckedChangeListener { _, isChecked ->
+            if (ignorandoSwitches) return@setOnCheckedChangeListener
+            prefs.servicioActivo = isChecked
+            if (isChecked && prefs.iniciarConSistema && prefs.tieneFamiliaConfigurada()) {
+                GestorInicioAutomatico.asegurarClienteActivo(
+                    this,
+                    "Servicio activado",
+                    forzarServicioPrimerPlano = true
+                )
+            } else if (!isChecked) {
+                GestorInicioAutomatico.detenerPorUsuario(this, cancelarVigilancia = true)
+            }
+            actualizarEstadoInicioAutomatico()
+        }
+
+        btnProbarServidorNube.setOnClickListener {
+            val url = PreferenciasSeguras.normalizarUrlServidor(edtUrlServidorNube.text.toString())
+            if (!QrVinculacion.esUrlValida(url)) {
+                Toast.makeText(this, "Escribe una URL HTTPS válida del servidor (https://…).", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            prefs.servidorNubeUrl = url
+            edtUrlServidorNube.setText(url)
+            btnProbarServidorNube.isEnabled = false
+            btnProbarServidorNube.text = "…"
+            ejecutor.execute {
+                val res = try {
+                    Result.success(ClienteNubeSuricata.comprobarSaludServidor(url))
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    btnProbarServidorNube.isEnabled = true
+                    btnProbarServidorNube.text = "Probar"
+                    res.onSuccess { ok ->
+                        val msg = if (ok) "Servidor Cloudflare en línea ✓" else "El servidor respondió sin estado OK."
+                        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                    }.onFailure { err ->
+                        Toast.makeText(this, err.message ?: "No se pudo conectar con el servidor.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+
+        btnCrearFamiliaNube.setOnClickListener {
+            val url = PreferenciasSeguras.normalizarUrlServidor(edtUrlServidorNube.text.toString())
+            if (!QrVinculacion.esUrlValida(url)) {
+                Toast.makeText(
+                    this,
+                    "Escribe primero una URL HTTPS válida de tu servidor Cloudflare Workers.",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@setOnClickListener
+            }
+            edtUrlServidorNube.setText(url)
+            btnCrearFamiliaNube.isEnabled = false
+            btnCrearFamiliaNube.text = "Creando familia…"
+            ejecutor.execute {
+                val res = try {
+                    val famId = ClienteNubeSuricata.crearFamilia(applicationContext, url)
+                    Result.success(famId)
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    btnCrearFamiliaNube.isEnabled = true
+                    btnCrearFamiliaNube.text = "Crear familia (Admin)"
+                    res.onSuccess { famId ->
+                        if (prefs.iniciarConSistema) {
+                            GestorInicioAutomatico.asegurarClienteActivo(this, "Familia creada", forzarServicioPrimerPlano = true)
+                        }
+                        Toast.makeText(this, "Familia creada ($famId). Ya puedes invitar miembros con QR.", Toast.LENGTH_LONG).show()
+                        refrescarTodaLaInterfaz()
+                    }.onFailure { err ->
+                        Toast.makeText(this, err.message ?: "No se pudo crear la familia.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+
+        btnGenerarEnlaceRemoto.setOnClickListener {
+            btnGenerarEnlaceRemoto.isEnabled = false
+            btnGenerarEnlaceRemoto.text = "Generando invitación…"
+            ejecutor.execute {
+                val res = try {
+                    Result.success(ClienteNubeSuricata.generarInvitacion(applicationContext))
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    btnGenerarEnlaceRemoto.isEnabled = true
+                    btnGenerarEnlaceRemoto.text = "Invitar miembro (QR / enlace · 15 min)"
+                    res.onSuccess {
+                        ultimoCodigoQrGenerado = ""
+                        actualizarEstadoCodigoVinculacion()
+                    }.onFailure { err ->
+                        Toast.makeText(this, err.message ?: "No se pudo generar la invitación.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+
+        btnCopiarEnlaceDespliegue.setOnClickListener {
+            val uri = ultimoCodigoQrGenerado.trim()
+            if (uri.isBlank()) {
+                Toast.makeText(this, "Genera primero una invitación.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(ClipData.newPlainText("Invitación Suricata Family (1 uso)", uri))
+            Toast.makeText(this, "Enlace cifrado de 1 uso copiado (válido 15 min).", Toast.LENGTH_LONG).show()
+        }
+
+        btnCompartirEnlaceDespliegue.setOnClickListener {
+            val uri = ultimoCodigoQrGenerado.trim()
+            if (uri.isBlank()) {
+                Toast.makeText(this, "Genera primero una invitación.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val tokenCompacto = QrVinculacion.codificarTokenCompacto(uri)
+            val textoCompartir = "Invitación Suricata Family (1 solo uso · 15 min):\n$uri\n\nCódigo alternativo:\n$tokenCompacto"
+            val bitmapQr = QrVinculacion.generarBitmapQr(uri, 720)
+            val uriPng = if (bitmapQr != null) ProveedorQrServidor.guardarQrTemporalYCrearUri(this, bitmapQr) else null
+            SesionBloqueo.iniciarFlujoExterno()
+            val send = Intent(Intent.ACTION_SEND).apply {
+                putExtra(Intent.EXTRA_SUBJECT, "Invitación Suricata Family (1 uso)")
+                putExtra(Intent.EXTRA_TEXT, textoCompartir)
+                if (uriPng != null) {
+                    type = "image/png"
+                    putExtra(Intent.EXTRA_STREAM, uriPng)
+                    clipData = ClipData.newUri(contentResolver, "QR Suricata Family", uriPng)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } else {
+                    type = "text/plain"
+                }
+            }
+            try {
+                startActivity(Intent.createChooser(send, "Compartir invitación (1 uso)"))
+            } catch (_: Exception) {
+                Toast.makeText(this, "No se encontró ninguna app para compartir.", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        btnAbandonarFamilia.setOnClickListener {
+            mostrarDialogoSalirFamilia()
+        }
+
+        btnEscanearQr.setOnClickListener {
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                abrirEscanerQr()
+            } else {
+                requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_PERMISO_CAMARA)
+            }
+        }
+
+        btnPegarEnlaceDespliegueCliente.setOnClickListener {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val clip = cm?.primaryClip
+            val textoClip = if (clip != null && clip.itemCount > 0) {
+                clip.getItemAt(0).coerceToText(this)?.toString()?.trim().orEmpty()
+            } else {
+                ""
+            }
+            if (textoClip.isNotEmpty() && QrVinculacion.parsearQrVinculacion(textoClip) != null) {
+                procesarUriInvitacion(textoClip)
+            } else {
+                mostrarDialogoPegarEnlaceDespliegue(textoClip)
+            }
+        }
+
+        btnAlternarUbicacionCliente.setOnClickListener {
+            if (prefs.compartirUbicacionConServidor) {
+                prefs.compartirUbicacionConServidor = false
+                actualizarEstadoUbicacionCliente()
+                Toast.makeText(this, "Ubicación compartida desactivada.", Toast.LENGTH_SHORT).show()
+            } else {
+                prefs.compartirUbicacionConServidor = true
+                if (!UbicacionLocal.tienePermisoUbicacion(this)) {
+                    solicitarPermisoUbicacionBasico()
+                } else {
+                    Toast.makeText(this, "Ubicación compartida activada.", Toast.LENGTH_SHORT).show()
+                }
+                actualizarEstadoUbicacionCliente()
+            }
+        }
+
+        btnPermisoUbicacionFondo.setOnClickListener {
+            if (!UbicacionLocal.tienePermisoUbicacion(this)) {
+                solicitarPermisoUbicacionBasico()
+            } else {
+                abrirAjustesPermisoUbicacion()
+            }
+        }
+
+        btnValidarBateriaRed.setOnClickListener {
+            GestorPermisosAlmacenamiento.solicitarBateriaSinRestricciones(this)
+        }
+
+        swIniciarSistema.setOnCheckedChangeListener { _, isChecked ->
+            if (ignorandoSwitches) return@setOnCheckedChangeListener
+            prefs.iniciarConSistema = isChecked
+            if (isChecked && prefs.servicioActivo && prefs.tieneFamiliaConfigurada()) {
+                GestorInicioAutomatico.asegurarClienteActivo(this, "Inicio automático activado", forzarServicioPrimerPlano = true)
+            } else if (!isChecked) {
+                GestorInicioAutomatico.detenerPorUsuario(this, cancelarVigilancia = true)
+            }
+            actualizarEstadoInicioAutomatico()
+        }
+
+        btnAjustesInicioAutoFabricante.setOnClickListener {
+            val abrioOem = GestorInicioAutomatico.abrirAjustesInicioAuto(this)
+            val aviso = if (abrioOem) {
+                "Activa «Inicio automático» para Suricata Family."
+            } else {
+                "En «Batería» elige «Sin restricciones» y permite actividad en segundo plano."
+            }
+            Toast.makeText(this, aviso, Toast.LENGTH_LONG).show()
+        }
+
+        btnExportarRespaldoServidor.setOnClickListener { mostrarDialogoExportarRespaldoServidor() }
+        btnRestaurarRespaldoServidor.setOnClickListener { iniciarRestauracionRespaldoServidor() }
+
+        btnFijarWidgetServidor.setOnClickListener {
+            val ok = GestorVisibilidad.solicitarFijarWidgetServidor(this)
+            if (!ok) {
+                Toast.makeText(this, "Añade el widget «Familia en línea» desde el selector de widgets.", Toast.LENGTH_LONG).show()
+            }
+        }
+
+        btnComprobarActualizaciones.setOnClickListener { comprobarActualizacionesAsync() }
+        btnAbrirRepositorioGitHub.setOnClickListener { abrirRepositorioGitHub() }
+        btnComprobarServidor.setOnClickListener { sondearServidor(forzar = true) }
+    }
+
+    private fun cargarValoresIniciales() {
+        ignorandoSwitches = true
+        try {
+            edtNombreDispositivo.setText(prefs.nombreDispositivoLocal)
+            edtUrlServidorNube.setText(prefs.servidorNubeUrl)
+            swServicioRedActivo.isChecked = prefs.servicioActivo
+            swIniciarSistema.isChecked = prefs.iniciarConSistema
+            val vActual = ComprobadorActualizaciones.obtenerVersionInstalada(this)
+            txtVersionAppActual.text = "Versión instalada: v$vActual"
+        } finally {
+            ignorandoSwitches = false
+        }
+    }
+
+    private fun seleccionarPestana(tab: Int) {
+        pestanaActual = tab
+        val enMapa = tab == TAB_CLIENTES_SERVIDOR
+        val enConexion = tab == TAB_RED
+        val enAjustes = tab == TAB_SEGURIDAD
+
+        panelMapaPrincipal.visibility = if (enMapa) View.VISIBLE else View.GONE
+        scrollPanelSecundario.visibility = if (enConexion || enAjustes) View.VISIBLE else View.GONE
+        panelRed.visibility = if (enConexion) View.VISIBLE else View.GONE
+        panelSeguridad.visibility = if (enAjustes) View.VISIBLE else View.GONE
+
+        val colorActivo = getColor(R.color.blanco)
+        val colorInactivo = getColor(R.color.tinta_suave)
+        val bgActiva = R.drawable.fondo_tab_activa_servidor
+
+        fun estilizar(tv: TextView, activa: Boolean) {
+            tv.setBackgroundResource(if (activa) bgActiva else R.drawable.fondo_tab_inactiva)
+            tv.setTextColor(if (activa) colorActivo else colorInactivo)
+            tv.setTypeface(null, if (activa) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        }
+
+        aplicarVisibilidadPorRol()
+        actualizarPermisosYBateria()
+
+        if (::mapaFamiliar.isInitialized) {
+            if (enMapa) mapaFamiliar.activar(forzarConsulta = true) else mapaFamiliar.pausar()
+        }
+
+        estilizar(tabClientesServidor, enMapa)
+        estilizar(tabRed, enConexion)
+        estilizar(tabSeguridad, enAjustes)
+
+        if (enAjustes) sondearServidor(forzar = false)
+    }
+
+    private fun aplicarVisibilidadPorRol() {
+        val tieneFamilia = prefs.tieneFamiliaConfigurada()
+        val esAdmin = prefs.esAdminFamiliar
+        val esCliente = prefs.esClienteFamiliar
+
+        if (!tieneFamilia) {
+            seccionControlesServidor.visibility = View.VISIBLE
+            btnCrearFamiliaNube.visibility = View.VISIBLE
+            btnGenerarEnlaceRemoto.visibility = View.GONE
+            cajaCodigoVinculacion.visibility = View.GONE
+            btnAbandonarFamilia.visibility = View.GONE
+            tarjetaConectarServidorCliente.visibility = View.VISIBLE
+            edtUrlServidorNube.isEnabled = true
+        } else if (esAdmin) {
+            seccionControlesServidor.visibility = View.VISIBLE
+            btnCrearFamiliaNube.visibility = View.GONE
+            btnGenerarEnlaceRemoto.visibility = View.VISIBLE
+            btnAbandonarFamilia.visibility = View.VISIBLE
+            tarjetaConectarServidorCliente.visibility = View.GONE
+            edtUrlServidorNube.isEnabled = false
+        } else {
+            // Cliente bloqueado en su familia
+            seccionControlesServidor.visibility = View.GONE
+            cajaCodigoVinculacion.visibility = View.GONE
+            btnAbandonarFamilia.visibility = View.VISIBLE
+            tarjetaConectarServidorCliente.visibility = View.GONE
+        }
+
+        tarjetaRespaldoServidor.visibility = if (esCliente) View.GONE else View.VISIBLE
+    }
+
+    private fun refrescarTodaLaInterfaz() {
+        aplicarVisibilidadPorRol()
+        actualizarPermisosYBateria()
+        actualizarInfoDispositivoLocal()
+        refrescarListaConfianza()
+        if (::mapaFamiliar.isInitialized) {
+            mapaFamiliar.refrescarAvataresLocales()
+        }
+        actualizarEstadoCodigoVinculacion()
+        txtEstadoWidgetServidor.text =
+            "Widgets activos: ${GestorVisibilidad.cantidadWidgetsServidorColocados(this)}"
+        if (pestanaActual == TAB_SEGURIDAD) sondearServidor(forzar = false)
+    }
+
+    // --- Estado del servidor (sonda real contra /api/health) ---
+
+    private fun sondearServidor(forzar: Boolean) {
+        if (!::btnComprobarServidor.isInitialized || sondandoServidor) return
+        if (!forzar && System.currentTimeMillis() - ultimaSondaServidorMs < INTERVALO_SONDA_SERVIDOR_MS) return
+
+        val url = prefs.servidorNubeUrl.trim()
+        if (url.isBlank()) {
+            txtEstadoServidorTitulo.text = "Servidor · sin configurar"
+            txtEstadoServidorDetalle.text = "Escribe la URL de tu Worker en Conexión para poder comprobarlo."
+            puntoEstadoServidor.backgroundTintList = ColorStateList.valueOf(getColor(R.color.tinta_suave))
+            return
+        }
+
+        sondandoServidor = true
+        ultimaSondaServidorMs = System.currentTimeMillis()
+        puntoEstadoServidor.backgroundTintList = ColorStateList.valueOf(getColor(R.color.melocoton_acento))
+        txtEstadoServidorTitulo.text = "Servidor · comprobando…"
+        txtEstadoServidorDetalle.text = "Consultando $url/api/health"
+        btnComprobarServidor.text = "…"
+
+        ejecutor.execute {
+            val estado = try {
+                ClienteNubeSuricata.sensarServidor(url)
+            } catch (e: Exception) {
+                ClienteNubeSuricata.EstadoServidor(false, mensaje = e.message ?: "error al comprobar")
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                sondandoServidor = false
+                ultimaSondaServidorMs = System.currentTimeMillis()
+                btnComprobarServidor.text = "Comprobar"
+                aplicarEstadoServidor(estado)
+            }
+        }
+    }
+
+    private fun aplicarEstadoServidor(estado: ClienteNubeSuricata.EstadoServidor) {
+        val anterior = ultimoEstadoServidor
+        ultimoEstadoServidor = estado.ok
+        val hora = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+
+        puntoEstadoServidor.backgroundTintList = ColorStateList.valueOf(
+            getColor(if (estado.ok) R.color.verde_ok else R.color.rojo_alerta)
+        )
+        txtEstadoServidorTitulo.text = if (estado.ok) {
+            "Servidor en línea"
+        } else {
+            "Servidor no disponible" + if (estado.mensaje.isNotBlank()) " · ${estado.mensaje}" else ""
+        }
+        txtEstadoServidorDetalle.text = if (estado.ok) {
+            val partes = mutableListOf<String>()
+            if (estado.latenciaMs >= 0L) partes += "${estado.latenciaMs} ms"
+            if (estado.version.isNotBlank()) partes += "Worker v${estado.version}"
+            val desfaseSeg = estado.desfaseRelojMs / 1000L
+            partes += if (Math.abs(desfaseSeg) <= 5L) {
+                "reloj sincronizado"
+            } else {
+                "reloj del teléfono ${if (desfaseSeg > 0) "+" else ""}${desfaseSeg} s"
+            }
+            partes.joinToString(" · ") + " · comprobado a las $hora"
+        } else {
+            "Comprobado a las $hora. Revisa la URL de Conexión y la cobertura; si el Worker está desplegado, mira el panel de Cloudflare."
+        }
+
+        if (anterior != null && anterior != estado.ok) {
+            db.registrarEvento(
+                "SERVIDOR",
+                if (estado.ok) {
+                    "El servidor Cloudflare vuelve a responder (${estado.latenciaMs} ms)."
+                } else {
+                    "El servidor Cloudflare no responde: ${estado.mensaje}."
+                }
+            )
+        }
+    }
+
+    private fun actualizarInfoDispositivoLocal() {
+        val rol = prefs.rolFamiliar
+        val etiquetaCorta = when {
+            prefs.esAdminFamiliar -> "ADMIN · E2EE"
+            prefs.esClienteFamiliar -> "CLIENTE · E2EE"
+            else -> "SIN FAMILIA"
+        }
+        badgeRolCabecera.text = etiquetaCorta
+        txtRolActualDispositivo.text = when {
+            prefs.esAdminFamiliar -> "Admin · Familia ${prefs.idFamilia.take(10)} (E2EE)"
+            prefs.esClienteFamiliar -> "Cliente · Familia ${prefs.idFamilia.take(10)} (E2EE)"
+            else -> "Automático · crea familia (Admin) o únete (Cliente)"
+        }
+        txtInfoDispositivoLocal.text = if (prefs.tieneFamiliaConfigurada()) {
+            "Familia: ${prefs.idFamilia} · HTTPS E2EE"
+        } else {
+            "Sin familia conectada · pulsa «Crear familia (Admin)» o escanea el QR de invitación"
+        }
+        if (edtUrlServidorNube.text.isNullOrBlank() && prefs.servidorNubeUrl.isNotBlank()) {
+            edtUrlServidorNube.setText(prefs.servidorNubeUrl)
+        }
+        val pxAvatar = (48 * resources.displayMetrics.density).toInt().coerceAtLeast(64)
+        imgRedLocal.setImageBitmap(
+            prefs.avatarLocalEfectivo().generarBitmapCircular(pxAvatar, prefs.nombreDispositivoLocal)
+        )
+    }
+
+    private fun mostrarEditorAvatarPropio() {
+        val actual = prefs.avatarLocalEfectivo()
+        val tienePersonalizado = prefs.avatarLocalJson.isNotBlank()
+        DialogoEditorAvatar.mostrar(
+            activity = this,
+            titulo = "Personalizar tu avatar",
+            nombreMiembro = prefs.nombreDispositivoLocal,
+            avatarInicial = actual,
+            textoRestablecer = if (tienePersonalizado) "Restablecer" else null,
+            onSolicitarFotoGaleria = { controlador ->
+                controladorFotoAvatarPendiente = controlador
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "image/*"
+                }
+                SesionBloqueo.iniciarFlujoExterno()
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(intent, REQ_FOTO_AVATAR_PROPIO)
+                } catch (_: Exception) {
+                    SesionBloqueo.finalizarFlujoExterno()
+                    Toast.makeText(this, "No se pudo abrir la galería de imágenes.", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onRestablecer = {
+                prefs.avatarLocalJson = ""
+                sincronizarAvatarPropioTrasCambio("Avatar restablecido.")
+            },
+            onGuardar = { nuevo ->
+                prefs.avatarLocalJson = nuevo.toJsonString()
+                sincronizarAvatarPropioTrasCambio("Avatar guardado ✓")
+            }
+        )
+    }
+
+    private fun sincronizarAvatarPropioTrasCambio(mensaje: String) {
+        actualizarInfoDispositivoLocal()
+        if (::mapaFamiliar.isInitialized) {
+            mapaFamiliar.refrescarAvataresLocales()
+        }
+        Toast.makeText(this, mensaje, Toast.LENGTH_SHORT).show()
+        if (prefs.tieneFamiliaConfigurada()) {
+            ejecutor.execute {
+                try {
+                    ClienteNubeSuricata.actualizarNombreEnNube(applicationContext)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    private fun actualizarEstadoCodigoVinculacion() {
+        val vigente = ClienteNubeSuricata.obtenerInvitacionVigente()
+        if (vigente == null || !prefs.esAdminFamiliar) {
+            cajaCodigoVinculacion.visibility = View.GONE
+            filaAccionesEnlaceDespliegue.visibility = View.GONE
+            ultimoCodigoQrGenerado = ""
+            ProveedorQrServidor.limpiarQrTemporal(this)
+            return
+        }
+        val (inv, segs) = vigente
+        cajaCodigoVinculacion.visibility = View.VISIBLE
+        txtCodigoVinculacion.text = "${inv.codigo.substring(0, 3)} ${inv.codigo.substring(3)}"
+        txtExpiraCodigo.text = if (segs >= 60L) {
+            "Expira en ${segs / 60L} min ${segs % 60L} s · 1 solo uso"
+        } else {
+            "Expira en ${segs} s · 1 solo uso"
+        }
+
+        val uriQr = QrVinculacion.construirUriInvitacion(
+            urlServidor = prefs.servidorNubeUrl,
+            idFamilia = inv.idFamilia,
+            codigo = inv.codigo,
+            claveFamiliaBase64 = prefs.claveFamiliaBase64,
+            nombre = prefs.nombreDispositivoLocal
+        )
+        if (uriQr != ultimoCodigoQrGenerado) {
+            ultimoCodigoQrGenerado = uriQr
+            val bmp = QrVinculacion.generarBitmapQr(uriQr)
+            if (bmp != null) {
+                imgQrVinculacion.setImageBitmap(bmp)
+                contenedorQrVinculacion.visibility = View.VISIBLE
+                filaAccionesEnlaceDespliegue.visibility = View.VISIBLE
+                txtAvisoQrVinculacion.text = "QR cifrado listo (la clave E2EE solo viaja en este QR)"
+            }
+        }
+    }
+
+    private fun refrescarListaConfianza() {
+        val todos = db.listarDispositivosConfianza()
+        txtContadorConfianza.text = todos.size.toString()
+        txtSinConfianza.visibility = if (todos.isEmpty()) View.VISIBLE else View.GONE
+        contenedorConfianza.removeAllViews()
+
+        val inflater = LayoutInflater.from(this)
+        val menta = getColor(R.color.menta_neon)
+        val tinta = getColor(R.color.tinta)
+        val colorOk = getColor(R.color.verde_ok)
+        val colorRojo = getColor(R.color.rojo_alerta)
+        val esAdmin = prefs.esAdminFamiliar
+
+        for (peer in todos) {
+            val item = inflater.inflate(R.layout.item_dispositivo_confianza, contenedorConfianza, false)
+            val conectado = ClienteNubeSuricata.estaDispositivoEnLinea(peer.idDispositivo) || peer.enLinea
+
+            val chip = item.findViewById<View>(R.id.chipDispositivoConfianza)
+            val img = item.findViewById<ImageView>(R.id.imgDispositivoConfianza)
+            val indicador = item.findViewById<View>(R.id.indicadorEstadoCliente)
+            val txtEstado = item.findViewById<TextView>(R.id.txtEstadoConexionCliente)
+            val txtNombre = item.findViewById<TextView>(R.id.txtNombreConfianza)
+            val txtRol = item.findViewById<TextView>(R.id.txtRolConfianza)
+            val txtDetalle = item.findViewById<TextView>(R.id.txtDetalleConfianza)
+            val txtUltimaVez = item.findViewById<TextView>(R.id.txtUltimaVezConfianza)
+            val swActivo = item.findViewById<Switch>(R.id.swDispositivoActivo)
+            val btnProbar = item.findViewById<Button>(R.id.btnProbarDispositivo)
+            val btnRevocar = item.findViewById<Button>(R.id.btnRevocarDispositivo)
+
+            txtNombre.text = peer.nombre
+            indicador.setBackgroundResource(if (conectado) R.drawable.esfera_conectado else R.drawable.esfera_desconectado)
+            txtEstado.text = if (conectado) "En línea" else "Sin actividad"
+            txtEstado.setTextColor(if (conectado) colorOk else colorRojo)
+            txtUltimaVez.text = "Última vez visto: ${formatearUltimaConexion(peer.ultimaConexion)}"
+
+            val pxAvatarPeer = (44 * resources.displayMetrics.density).toInt().coerceAtLeast(64)
+            chip.background = null
+            img.imageTintList = null
+            img.setImageBitmap(peer.avatarEfectivo().generarBitmapCircular(pxAvatarPeer, peer.nombre))
+            txtRol.setBackgroundResource(R.drawable.fondo_pill_estado_verde)
+            txtRol.setTextColor(menta)
+            txtRol.text = if (peer.rolRemoto == RolRemoto.SERVIDOR) "Admin · Cifrado E2EE" else "Cliente · Cifrado E2EE"
+            txtDetalle.text = "ID: ${peer.idDispositivo.take(8)} · Toca para abrir detalle o mapa"
+
+            swActivo.visibility = View.GONE
+            btnProbar.setBackgroundResource(R.drawable.fondo_boton_secundario_verde)
+            btnProbar.setTextColor(tinta)
+            btnProbar.text = "Actualizar"
+
+            val abrirDetalle = View.OnClickListener {
+                val i = Intent(this, ActividadDetalleCliente::class.java).apply {
+                    putExtra(ActividadDetalleCliente.EXTRA_ID_CLIENTE, peer.idDispositivo)
+                }
+                startActivity(i)
+            }
+            item.setOnClickListener(abrirDetalle)
+
+            btnProbar.setOnClickListener {
+                btnProbar.isEnabled = false
+                ejecutor.execute {
+                    val res = try {
+                        ClienteNubeSuricata.obtenerUbicacionesFamilia(applicationContext)
+                        Result.success("Estado familiar actualizado ✓")
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        btnProbar.isEnabled = true
+                        Toast.makeText(
+                            this,
+                            res.getOrElse { it.message ?: "Error consultando servidor." },
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        refrescarTodaLaInterfaz()
+                    }
+                }
+            }
+
+            if (esAdmin && peer.rolRemoto != RolRemoto.SERVIDOR) {
+                btnRevocar.visibility = View.VISIBLE
+                btnRevocar.text = "Expulsar"
+                btnRevocar.setOnClickListener { mostrarDialogoExpulsarMiembro(peer) }
+            } else {
+                btnRevocar.visibility = View.GONE
+            }
+
+            contenedorConfianza.addView(item)
+        }
+    }
+
+    private fun mostrarDialogoExpulsarMiembro(peer: DispositivoConfianza) {
+        AlertDialog.Builder(this)
+            .setTitle("Expulsar miembro")
+            .setMessage("¿Eliminar a «${peer.nombre}» de la familia? Su sesión se revocará al instante.")
+            .setPositiveButton("Expulsar") { _, _ ->
+                ejecutor.execute {
+                    val res = try {
+                        ClienteNubeSuricata.revocarMiembro(applicationContext, peer.idDispositivo)
+                        Result.success(Unit)
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        res.onSuccess {
+                            WidgetServidorHosts.actualizarTodos(this)
+                            refrescarTodaLaInterfaz()
+                            Toast.makeText(this, "«${peer.nombre}» expulsado de la familia.", Toast.LENGTH_LONG).show()
+                        }.onFailure { err ->
+                            Toast.makeText(this, err.message ?: "No se pudo expulsar al miembro.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun mostrarDialogoSalirFamilia() {
+        val msg = if (prefs.esAdminFamiliar) {
+            "Saldrás como Admin de esta familia en este teléfono. Si no quedan miembros, la familia se eliminará del servidor."
+        } else {
+            "Saldrás de esta familia y dejarás de compartir y ver ubicaciones."
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Salir de la familia")
+            .setMessage(msg)
+            .setPositiveButton("Salir") { _, _ ->
+                ejecutor.execute {
+                    try {
+                        ClienteNubeSuricata.revocarMiembro(applicationContext, prefs.idDispositivoLocal)
+                    } catch (_: Exception) {
+                        prefs.limpiarSesionFamilia()
+                        db.limpiarDispositivos()
+                    }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        GestorInicioAutomatico.detenerPorUsuario(this, cancelarVigilancia = true)
+                        WidgetServidorHosts.actualizarTodos(this)
+                        refrescarTodaLaInterfaz()
+                        Toast.makeText(this, "Has salido de la familia.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun actualizarPermisosYBateria() {
+        val bateriaOk = GestorPermisosAlmacenamiento.estaBateriaSinRestricciones(this)
+        txtEstadoBateriaRed.text = if (bateriaOk) {
+            "Batería: sin restricciones ✓"
+        } else {
+            "Batería: optimizada (recomendado sin restricciones)"
+        }
+        btnValidarBateriaRed.visibility = if (bateriaOk) View.GONE else View.VISIBLE
+        actualizarEstadoInicioAutomatico()
+        actualizarEstadoUbicacionCliente()
+    }
+
+    private fun actualizarEstadoInicioAutomatico() {
+        txtEstadoInicioAuto.text = GestorInicioAutomatico.resumenEstadoCliente(this)
+        val mostrarBoton = prefs.iniciarConSistema
+        btnAjustesInicioAutoFabricante.visibility = if (mostrarBoton) View.VISIBLE else View.GONE
+        if (mostrarBoton) {
+            val fabricante = Build.MANUFACTURER?.trim().orEmpty()
+            btnAjustesInicioAutoFabricante.text =
+                if (GestorInicioAutomatico.tieneAjustesInicioAutoFabricante(this) && fabricante.isNotEmpty()) {
+                    "Permitir inicio automático ($fabricante)"
+                } else {
+                    "Ajustes de segundo plano de la app"
+                }
+        }
+    }
+
+    private fun actualizarEstadoUbicacionCliente() {
+        val activo = prefs.compartirUbicacionConServidor
+        val tieneUbicacion = UbicacionLocal.tienePermisoUbicacion(this)
+        val tieneFondo = UbicacionLocal.tienePermisoUbicacionFondo(this)
+
+        bannerPermisoUbicacionMapa.visibility = if (activo && !tieneUbicacion) View.VISIBLE else View.GONE
+
+        if (!activo) {
+            txtEstadoUbicacionCliente.text = "Desactivada · Los demás miembros no ven tu ubicación."
+            btnPermisoUbicacionFondo.visibility = View.GONE
+            btnAlternarUbicacionCliente.text = "Activar ubicación compartida"
+            btnAlternarUbicacionCliente.setBackgroundResource(R.drawable.fondo_boton_verde)
+            btnAlternarUbicacionCliente.setTextColor(getColor(R.color.blanco))
+            return
+        }
+
+        btnAlternarUbicacionCliente.text = "Desactivar ubicación compartida"
+        btnAlternarUbicacionCliente.setBackgroundResource(R.drawable.fondo_boton_peligro)
+        btnAlternarUbicacionCliente.setTextColor(getColor(R.color.rojo_alerta))
+
+        if (!tieneUbicacion) {
+            txtEstadoUbicacionCliente.text = "Activa · Falta conceder el permiso de ubicación en Android."
+            btnPermisoUbicacionFondo.text = "Conceder permiso de ubicación"
+            btnPermisoUbicacionFondo.visibility = View.VISIBLE
+            return
+        }
+        if (!tieneFondo) {
+            txtEstadoUbicacionCliente.text = "Activa con la app abierta · Concede «Permitir todo el tiempo» para segundo plano."
+            btnPermisoUbicacionFondo.text = "Permitir ubicación en segundo plano"
+            btnPermisoUbicacionFondo.visibility = View.VISIBLE
+        } else {
+            txtEstadoUbicacionCliente.text = "Activa ✓ · Tu ubicación viaja cifrada (AES-256-GCM) a tu familia."
+            btnPermisoUbicacionFondo.visibility = View.GONE
+        }
+    }
+
+    private fun solicitarPermisoUbicacionBasico() {
+        requestPermissions(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+            REQ_PERMISO_UBICACION
+        )
+    }
+
+    private fun abrirAjustesPermisoUbicacion() {
+        SesionBloqueo.iniciarFlujoExterno()
+        try {
+            startActivity(
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                }
+            )
+            Toast.makeText(this, "En «Permisos → Ubicación» selecciona «Permitir todo el tiempo».", Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Abre Ajustes → Aplicaciones → Suricata Family → Permisos → Ubicación.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun abrirRepositorioGitHub() {
+        SesionBloqueo.iniciarFlujoExterno()
+        val enlaces = listOf(
+            "https://github.com/ApostolWario/SuricataFamily",
+            "https://apostolwario.github.io/SuricataFamily/"
+        )
+        for (enlace in enlaces) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(enlace)))
+                return
+            } catch (_: Exception) {
+            }
+        }
+        Toast.makeText(this, "No hay navegador para abrir github.com/ApostolWario/SuricataFamily.", Toast.LENGTH_LONG).show()
+    }
+
+    private fun abrirEscanerQr() {
+        SesionBloqueo.iniciarFlujoExterno()
+        @Suppress("DEPRECATION")
+        startActivityForResult(Intent(this, ActividadEscanerQr::class.java), REQ_ESCANEAR_QR)
+    }
+
+    private fun capturarDeepLinkDespliegue(intentRecibido: Intent?) {
+        val dataStr = intentRecibido?.dataString?.trim().orEmpty()
+        if (dataStr.startsWith("suricata://join", ignoreCase = true)) {
+            uriDesplieguePendiente = dataStr
+            intentRecibido?.data = null
+        }
+    }
+
+    private fun consumirUriDesplieguePendienteSiExiste() {
+        val pendiente = uriDesplieguePendiente ?: return
+        uriDesplieguePendiente = null
+        seleccionarPestana(TAB_RED)
+        procesarUriInvitacion(pendiente)
+    }
+
+    private fun mostrarDialogoPegarEnlaceDespliegue(valorInicial: String = "") {
+        val campo = EditText(this).apply {
+            hint = "suricata://join?… o SURICATA1-…"
+            if (valorInicial.isNotBlank()) setText(valorInicial)
+            maxLines = 4
+        }
+        val pad = (18 * resources.displayMetrics.density).toInt()
+        val cont = FrameLayout(this).apply {
+            setPadding(pad, pad / 2, pad, 0)
+            addView(campo)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Pegar invitación (1 uso)")
+            .setMessage("Pega el enlace suricata://join?… o el código SURICATA1-… enviado por el Admin.")
+            .setView(cont)
+            .setPositiveButton("Unirme") { _, _ ->
+                if (!procesarUriInvitacion(campo.text.toString().trim())) {
+                    Toast.makeText(this, "Invitación no válida o incompleta.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun procesarUriInvitacion(textoBruto: String): Boolean {
+        val datos = QrVinculacion.parsearQrVinculacion(textoBruto) ?: return false
+        procesarDatosInvitacion(datos)
+        return true
+    }
+
+    private fun procesarDatosInvitacion(datos: DatosQrVinculacion) {
+        if (prefs.tieneFamiliaConfigurada()) {
+            Toast.makeText(this, "Sal primero de tu familia actual en Conexión para unirte a otra.", Toast.LENGTH_LONG).show()
+            return
+        }
+        btnEscanearQr.isEnabled = false
+        btnPegarEnlaceDespliegueCliente.isEnabled = false
+        Toast.makeText(this, "Uniéndote a la familia de ${datos.nombre}…", Toast.LENGTH_SHORT).show()
+        ejecutor.execute {
+            val res = try {
+                ClienteNubeSuricata.unirseAFamilia(
+                    context = applicationContext,
+                    urlBase = datos.urlServidor,
+                    idFamilia = datos.idFamilia,
+                    codigo6 = datos.codigo,
+                    claveFamiliaBase64 = datos.claveFamiliaBase64
+                )
+                Result.success(Unit)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                btnEscanearQr.isEnabled = true
+                btnPegarEnlaceDespliegueCliente.isEnabled = true
+                res.onSuccess {
+                    if (prefs.iniciarConSistema) {
+                        GestorInicioAutomatico.asegurarClienteActivo(this, "Unido a familia", forzarServicioPrimerPlano = true)
+                    }
+                    Toast.makeText(this, "Te has unido a la familia con cifrado E2EE ✓", Toast.LENGTH_LONG).show()
+                    refrescarTodaLaInterfaz()
+                    seleccionarPestana(TAB_CLIENTES_SERVIDOR)
+                }.onFailure { err ->
+                    Toast.makeText(this, err.message ?: "No se pudo completar la unión.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun formatearUltimaConexion(ts: Long): String {
+        if (ts <= 0L) return "nunca"
+        return SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(ts))
+    }
+
+    // --- Respaldo cifrado (.suricatabak) ---
+
+    private fun mostrarDialogoExportarRespaldoServidor() {
+        val d = resources.displayMetrics.density
+        val pad = (18 * d).toInt()
+        val cont = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, (10 * d).toInt(), pad, (4 * d).toInt())
+        }
+        val info = TextView(this).apply {
+            text = "Elige una contraseña (mínimo 6 caracteres) para cifrar tu identidad Admin, URL del Worker y clave E2EE."
+            setTextColor(getColor(R.color.tinta_suave))
+            textSize = 12.5f
+        }
+        val edt1 = EditText(this).apply {
+            hint = "Contraseña del respaldo"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val edt2 = EditText(this).apply {
+            hint = "Confirmar contraseña"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        cont.addView(info)
+        cont.addView(edt1)
+        cont.addView(edt2)
+
+        AlertDialog.Builder(this)
+            .setTitle("Exportar copia cifrada")
+            .setView(cont)
+            .setPositiveButton("Elegir ubicación") { _, _ ->
+                val p1 = edt1.text.toString()
+                val p2 = edt2.text.toString()
+                if (p1.length < 6) {
+                    Toast.makeText(this, "La contraseña debe tener al menos 6 caracteres.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                if (p1 != p2) {
+                    Toast.makeText(this, "Las contraseñas no coinciden.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val sello = SimpleDateFormat("yyyyMMdd-HHmm", Locale.getDefault()).format(Date())
+                val nombre = "suricata-familia-$sello.suricatabak"
+                contrasenaExportarRespaldoPendiente = p1
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/octet-stream"
+                    putExtra(Intent.EXTRA_TITLE, nombre)
+                }
+                SesionBloqueo.iniciarFlujoExterno()
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(intent, REQ_EXPORTAR_RESPALDO_SERVIDOR)
+                } catch (_: Exception) {
+                    SesionBloqueo.finalizarFlujoExterno()
+                    val pass = contrasenaExportarRespaldoPendiente
+                    contrasenaExportarRespaldoPendiente = ""
+                    exportarRespaldoServidorEnCarpetaLocal(nombre, pass)
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun exportarRespaldoServidorEnUri(uri: Uri, contrasena: String) {
+        btnExportarRespaldoServidor.isEnabled = false
+        ejecutor.execute {
+            val res = try {
+                val (bytes, resumen) = GestorRespaldoServidor.exportarBytesCifrados(applicationContext, contrasena)
+                contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                    out.write(bytes)
+                    out.flush()
+                } ?: throw IllegalStateException("No se pudo escribir el archivo.")
+                Result.success(resumen)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                btnExportarRespaldoServidor.isEnabled = true
+                res.onSuccess { r ->
+                    Toast.makeText(this, "Copia cifrada guardada · Familia ${r.idFamilia}.", Toast.LENGTH_LONG).show()
+                }.onFailure { err ->
+                    Toast.makeText(this, err.message ?: "No se pudo exportar la copia.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun exportarRespaldoServidorEnCarpetaLocal(nombreArchivo: String, contrasena: String) {
+        btnExportarRespaldoServidor.isEnabled = false
+        ejecutor.execute {
+            val res = try {
+                val (bytes, _) = GestorRespaldoServidor.exportarBytesCifrados(applicationContext, contrasena)
+                val dir = getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS) ?: filesDir
+                dir.mkdirs()
+                val destino = java.io.File(dir, nombreArchivo)
+                destino.writeBytes(bytes)
+                Result.success("Copia cifrada guardada en ${destino.absolutePath}")
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                btnExportarRespaldoServidor.isEnabled = true
+                res.onSuccess { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
+                    .onFailure { Toast.makeText(this, it.message ?: "Error guardando copia.", Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+
+    private fun iniciarRestauracionRespaldoServidor() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        SesionBloqueo.iniciarFlujoExterno()
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQ_IMPORTAR_RESPALDO_SERVIDOR)
+        } catch (_: Exception) {
+            SesionBloqueo.finalizarFlujoExterno()
+            Toast.makeText(this, "No se encontró selector de archivos.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun mostrarDialogoContrasenaRestaurarServidor(uri: Uri) {
+        val d = resources.displayMetrics.density
+        val pad = (18 * d).toInt()
+        val cont = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, (10 * d).toInt(), pad, (4 * d).toInt())
+        }
+        val edt = EditText(this).apply {
+            hint = "Contraseña del respaldo"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        cont.addView(edt)
+
+        AlertDialog.Builder(this)
+            .setTitle("Restaurar copia cifrada")
+            .setView(cont)
+            .setPositiveButton("Restaurar") { _, _ ->
+                val pass = edt.text.toString()
+                if (pass.isEmpty()) return@setPositiveButton
+                btnRestaurarRespaldoServidor.isEnabled = false
+                ejecutor.execute {
+                    val res = try {
+                        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: throw IllegalStateException("No se pudo leer el archivo.")
+                        Result.success(GestorRespaldoServidor.restaurarDesdeBytes(applicationContext, bytes, pass))
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        btnRestaurarRespaldoServidor.isEnabled = true
+                        res.onSuccess { r ->
+                            cargarValoresIniciales()
+                            refrescarTodaLaInterfaz()
+                            Toast.makeText(this, "Familia ${r.idFamilia} restaurada correctamente.", Toast.LENGTH_LONG).show()
+                        }.onFailure { err ->
+                            Toast.makeText(this, err.message ?: "No se pudo restaurar.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    // --- Actualizaciones ---
+
+    private fun comprobarActualizacionesAsync() {
+        btnComprobarActualizaciones.isEnabled = false
+        txtEstadoActualizacion.text = "Consultando GitHub Releases…"
+        ejecutor.execute {
+            val resultado = try {
+                Result.success(ComprobadorActualizaciones.comprobarActualizacion(applicationContext))
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                btnComprobarActualizaciones.isEnabled = true
+                resultado.onSuccess { mostrarResultadoActualizacion(it) }
+                    .onFailure { txtEstadoActualizacion.text = it.message ?: "Error al comprobar actualizaciones." }
+            }
+        }
+    }
+
+    private fun mostrarResultadoActualizacion(info: InfoActualizacion) {
+        if (!info.hayActualizacion) {
+            txtEstadoActualizacion.text = "Tienes la última versión instalada (${info.versionInstalada})."
+            return
+        }
+        txtEstadoActualizacion.text = "Nueva versión disponible: ${info.versionDisponible}"
+        val urlDestino = info.urlApk.ifBlank { info.urlRelease }
+        AlertDialog.Builder(this)
+            .setTitle("Actualización disponible (${info.versionDisponible})")
+            .setMessage(info.notas.ifBlank { "Hay una nueva publicación de Suricata Family en GitHub." })
+            .setPositiveButton("Descargar") { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(urlDestino)))
+                } catch (_: Exception) {
+                    Toast.makeText(this, "No se pudo abrir el enlace de descarga.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Más tarde", null)
+            .show()
+    }
+
+    companion object {
+        @Volatile
+        private var uriDesplieguePendiente: String? = null
+
+        const val EXTRA_TAB_INICIAL = "extra_tab_inicial"
+        const val TAB_CLIENTES_SERVIDOR = 1
+        const val TAB_RED = 2
+        const val TAB_SEGURIDAD = 3
+
+        private const val REQ_ESCANEAR_QR = 2003
+        private const val REQ_PERMISO_CAMARA = 2004
+        private const val REQ_EXPORTAR_RESPALDO_SERVIDOR = 2006
+        private const val REQ_IMPORTAR_RESPALDO_SERVIDOR = 2007
+        private const val REQ_PERMISO_UBICACION = 2008
+        private const val REQ_FOTO_AVATAR_PROPIO = 2009
+
+        /** Cada cuánto se repite la sonda del servidor mientras la pestaña Ajustes está abierta. */
+        private const val INTERVALO_SONDA_SERVIDOR_MS = 30_000L
+    }
+}
