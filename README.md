@@ -1,6 +1,15 @@
 # Suricata Family
 
-Aplicación Android privada y ligera (~1,7 MB) para compartir la ubicación en vivo entre los miembros de tu familia en un mapa interactivo, con **cifrado de extremo a extremo (AES-256-GCM)** sobre tu propio servidor gratuito en **Cloudflare Workers + D1**.
+[![Release](https://img.shields.io/github/v/release/ApostolWario/SuricataFamily?label=Release&color=5CE6A0&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases/latest)
+[![Descargas](https://img.shields.io/github/downloads/ApostolWario/SuricataFamily/total?label=Descargas&color=8344F2&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases)
+[![Licencia MIT](https://img.shields.io/github/license/ApostolWario/SuricataFamily?label=Licencia&color=60A5FA&style=flat-square)](LICENSE)
+[![Lenguaje principal](https://img.shields.io/github/languages/top/ApostolWario/SuricataFamily?color=7F52FF&style=flat-square)](https://github.com/ApostolWario/SuricataFamily)
+[![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B%20(API%2024)-3DDC84?logo=android&logoColor=white&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases/latest)
+[![Cloudflare Workers + D1](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-F38020?logo=cloudflare&logoColor=white&style=flat-square)](docs/MANUAL_CLOUDFLARE.md)
+[![Cifrado E2EE](https://img.shields.io/badge/E2EE-AES--256--GCM-5CE6A0?style=flat-square)](docs/ARQUITECTURA.md)
+[![Web oficial](https://img.shields.io/badge/Web-GitHub%20Pages-8344F2?logo=githubpages&logoColor=white&style=flat-square)](https://apostolwario.github.io/SuricataFamily/)
+
+Aplicación Android privada y ligera (~1,8 MB) para compartir la ubicación en vivo entre los miembros de tu familia en un mapa interactivo, con **cifrado de extremo a extremo (AES-256-GCM)** sobre tu propio servidor gratuito en **Cloudflare Workers + D1**.
 
 Sin VPN, sin cuentas de terceros, sin librerías nativas y sin suscripciones.
 
@@ -28,6 +37,10 @@ Sin VPN, sin cuentas de terceros, sin librerías nativas y sin suscripciones.
 
 - Stack: Kotlin puro sobre Android SDK nativo (`minSdk 24`, `compileSdk 36`, JDK 17, Gradle 8.10.2). Única dependencia: `com.google.zxing:core:3.5.3`.
 - Compilación local: `gradle :app:assembleDebug` (salida en `app/build/outputs/apk/debug/app-debug.apk`).
+
+## Licencia
+
+Este proyecto se distribuye bajo la **[Licencia MIT](LICENSE)** — consulta el archivo [`LICENSE`](LICENSE) para más detalles.
 
 ---
 
