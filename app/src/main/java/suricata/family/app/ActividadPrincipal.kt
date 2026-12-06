@@ -782,8 +782,8 @@ class ActividadPrincipal : Activity() {
                     res.onSuccess {
                         idsMiembrosAntesInvitacion = idsPrevios
                         ultimoCodigoQrGenerado = ""
-                        actualizarEstadoCodigoVinculacion()
                         mostrarPopupQrVinculacion()
+                        actualizarEstadoCodigoVinculacion()
                     }.onFailure { err ->
                         Toast.makeText(this, err.message ?: "No se pudo generar la invitación.", Toast.LENGTH_LONG).show()
                     }
@@ -1685,15 +1685,14 @@ class ActividadPrincipal : Activity() {
         if (!prefs.esAdminFamiliar || isFinishing || isDestroyed) return
 
         val (inv, segs) = vigente
-        val uriQr = ultimoCodigoQrGenerado.ifBlank {
-            QrVinculacion.construirUriInvitacion(
-                urlServidor = prefs.servidorNubeUrl,
-                idFamilia = inv.idFamilia,
-                codigo = inv.codigo,
-                claveFamiliaBase64 = prefs.claveFamiliaBase64,
-                nombre = prefs.nombreDispositivoLocal
-            )
-        }
+        val uriQr = QrVinculacion.construirUriInvitacion(
+            urlServidor = prefs.servidorNubeUrl,
+            idFamilia = inv.idFamilia,
+            codigo = inv.codigo,
+            claveFamiliaBase64 = prefs.claveFamiliaBase64,
+            nombre = prefs.nombreDispositivoLocal
+        )
+        ultimoCodigoQrGenerado = uriQr
         val bmp = QrVinculacion.generarBitmapQr(uriQr, 680) ?: return
 
         dialogoQrVinculacion?.dismiss()
@@ -1728,11 +1727,17 @@ class ActividadPrincipal : Activity() {
             if (dialogoQrVinculacion === dialog) {
                 dialogoQrVinculacion = null
                 txtExpiraQrPopup = null
+                if (!isFinishing && !isDestroyed) {
+                    actualizarEstadoCodigoVinculacion()
+                }
             }
         }
 
         dialogoQrVinculacion = dialog
         txtExpiraQrPopup = txtExpira
+        cajaCodigoVinculacion.visibility = View.GONE
+        contenedorQrVinculacion.visibility = View.GONE
+        filaAccionesEnlaceDespliegue.visibility = View.GONE
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.show()
 
@@ -1744,6 +1749,7 @@ class ActividadPrincipal : Activity() {
         val vigente = ClienteNubeSuricata.obtenerInvitacionVigente()
         if (vigente == null || !prefs.esAdminFamiliar) {
             cajaCodigoVinculacion.visibility = View.GONE
+            contenedorQrVinculacion.visibility = View.GONE
             filaAccionesEnlaceDespliegue.visibility = View.GONE
             ultimoCodigoQrGenerado = ""
             ProveedorQrServidor.limpiarQrTemporal(this)
@@ -1753,14 +1759,11 @@ class ActividadPrincipal : Activity() {
             return
         }
         val (inv, segs) = vigente
-        cajaCodigoVinculacion.visibility = View.VISIBLE
-        txtCodigoVinculacion.text = "${inv.codigo.substring(0, 3)} ${inv.codigo.substring(3)}"
         val textoExpira = if (segs >= 60L) {
             getString(R.string.conexion_expira_min_seg, segs / 60L, segs % 60L)
         } else {
             getString(R.string.conexion_expira_seg, segs)
         }
-        txtExpiraCodigo.text = textoExpira
         txtExpiraQrPopup?.text = textoExpira
 
         val uriQr = QrVinculacion.construirUriInvitacion(
@@ -1770,16 +1773,22 @@ class ActividadPrincipal : Activity() {
             claveFamiliaBase64 = prefs.claveFamiliaBase64,
             nombre = prefs.nombreDispositivoLocal
         )
-        if (uriQr != ultimoCodigoQrGenerado) {
-            ultimoCodigoQrGenerado = uriQr
-            val bmp = QrVinculacion.generarBitmapQr(uriQr)
-            if (bmp != null) {
-                imgQrVinculacion.setImageBitmap(bmp)
-                contenedorQrVinculacion.visibility = View.VISIBLE
-                filaAccionesEnlaceDespliegue.visibility = View.VISIBLE
-                txtAvisoQrVinculacion.text = getString(R.string.conexion_aviso_qr_listo)
-            }
+        ultimoCodigoQrGenerado = uriQr
+
+        // El código QR solo se muestra en el popup; mientras está abierto, la tarjeta trasera queda oculta.
+        contenedorQrVinculacion.visibility = View.GONE
+        if (dialogoQrVinculacion?.isShowing == true) {
+            cajaCodigoVinculacion.visibility = View.GONE
+            filaAccionesEnlaceDespliegue.visibility = View.GONE
+            return
         }
+
+        // Si el usuario cerró el popup manualmente mientras sigue vigente, muestra un resumen compacto para reabrirlo.
+        cajaCodigoVinculacion.visibility = View.VISIBLE
+        txtCodigoVinculacion.text = "${inv.codigo.substring(0, 3)} ${inv.codigo.substring(3)}"
+        txtExpiraCodigo.text = textoExpira
+        txtAvisoQrVinculacion.text = getString(R.string.qr_popup_tocar_reabrir)
+        filaAccionesEnlaceDespliegue.visibility = View.VISIBLE
     }
 
     private fun refrescarListaConfianza() {

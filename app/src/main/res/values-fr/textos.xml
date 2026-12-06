@@ -325,4 +325,5 @@
     <!-- Fenêtre QR d'appairage -->
     <string name="qr_popup_esperando">En attente de la connexion du nouveau membre…</string>
     <string name="qr_popup_vinculado">✓ %1$s a rejoint la famille !</string>
+    <string name="qr_popup_tocar_reabrir">Appuyez ici pour réafficher le code QR</string>
 </resources>

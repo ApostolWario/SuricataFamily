@@ -325,4 +325,5 @@
     <!-- Popup QR de vinculação -->
     <string name="qr_popup_esperando">Aguardando a entrada do novo membro…</string>
     <string name="qr_popup_vinculado">✓ %1$s entrou na família!</string>
+    <string name="qr_popup_tocar_reabrir">Toque aqui para mostrar o código QR novamente</string>
 </resources>

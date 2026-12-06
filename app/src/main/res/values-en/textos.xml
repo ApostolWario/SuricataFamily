@@ -325,4 +325,5 @@
     <!-- QR pairing popup -->
     <string name="qr_popup_esperando">Waiting for the new member to join…</string>
     <string name="qr_popup_vinculado">✓ %1$s has joined the family!</string>
+    <string name="qr_popup_tocar_reabrir">Tap here to show the QR code again</string>
 </resources>
