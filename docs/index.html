@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suricata Family — Mapa familiar privado con cifrado E2EE</title>
+  <meta name="description" content="App Android privada y ligera (~1,8 MB) para compartir la ubicación familiar en vivo con cifrado AES-256-GCM sobre tu propio servidor gratuito en Cloudflare Workers + D1.">
+  <meta name="theme-color" content="#111022">
+  <link rel="icon" type="image/png" href="img/icono-suricata.png">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="ancho cabecera__inner">
+      <a class="marca" href="#inicio">
+        <img class="marca__icono" src="img/icono-suricata.png" alt="Logo de Suricata Family" width="36" height="36">
+        <span>Suricata Family</span>
+      </a>
+      <nav class="nav" aria-label="Navegación principal">
+        <a href="#funciones">Funciones</a>
+        <a href="#seguridad">Seguridad E2EE</a>
+        <a href="#cloudflare">Cloudflare</a>
+        <a href="#descargar">Descargar</a>
+      </nav>
+      <a class="btn btn--primario btn--chico" href="https://github.com/ApostolWario/SuricataFamily/releases/download/v1.1.0/SuricataFamily-v1.1.0.apk">
+        Descargar v1.1.0
+      </a>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <!-- Portada -->
+    <section class="portada">
+      <div class="ancho portada__grid">
+        <div>
+          <div class="pill">
+            <span class="pill__punto" aria-hidden="true"></span>
+            <span>v1.1.0 · Android 7.0+ · 1,8 MB · Código abierto</span>
+          </div>
+          <h1>Tu mapa familiar privado, <span class="resaltado">cifrado de extremo a extremo.</span></h1>
+          <p class="entradilla">
+            Comparte la ubicación en vivo con tu familia sobre tu propio servidor gratuito en
+            <strong>Cloudflare Workers + D1</strong>. Sin VPN, sin suscripciones y sin que nadie más
+            pueda leer nombres, avatares ni coordenadas.
+          </p>
+          <div class="portada__acciones">
+            <a class="btn btn--primario" href="https://github.com/ApostolWario/SuricataFamily/releases/download/v1.1.0/SuricataFamily-v1.1.0.apk">
+              ⬇ Descargar APK (v1.1.0)
+            </a>
+            <a class="btn btn--secundario" href="https://github.com/ApostolWario/SuricataFamily" target="_blank" rel="noopener">
+              Ver código en GitHub
+            </a>
+          </div>
+          <ul class="portada__datos">
+            <li>Cifrado AES-256-GCM en el teléfono</li>
+            <li>Asistente automático Cloudflare con API Token</li>
+            <li>Avatares personalizables con foto o emoji</li>
+          </ul>
+        </div>
+
+        <!-- Maqueta interactiva de las 3 pestañas reales de la app -->
+        <div class="telefono-wrap">
+          <div class="telefono" aria-label="Vista previa interactiva de la app Suricata Family">
+            <div class="telefono__pantalla">
+              <div class="app-barra">
+                <div class="app-barra__marca">
+                  <img src="img/icono-suricata.png" alt="" width="24" height="24">
+                  <div>
+                    <div class="app-barra__titulo">Suricata Family</div>
+                    <div class="app-barra__sub">Mapa familiar privado · E2EE</div>
+                  </div>
+                </div>
+                <span class="app-badge">ADMIN · E2EE</span>
+              </div>
+
+              <div class="app-cuerpo">
+                <!-- Vista Mapa -->
+                <div class="app-vista activa" id="vista-mapa">
+                  <div class="mapa-sim">
+                    <svg class="mapa-sim__vias" viewBox="0 0 300 360" preserveAspectRatio="none" aria-hidden="true">
+                      <path d="M-10 85 Q 110 110, 175 65 T 315 105" stroke="#5CE6A0" stroke-width="2" fill="none" />
+                      <path d="M25 -10 Q 95 140, 155 210 T 260 370" stroke="#B491E8" stroke-width="2" fill="none" />
+                      <path d="M-10 250 Q 130 225, 315 270" stroke="#60A5FA" stroke-width="1.5" fill="none" />
+                    </svg>
+                    <div class="mapa-sim__hud">
+                      <span class="hud-pill hud-pill--vivo">● En vivo</span>
+                      <span class="hud-pill">3/3 ubicados</span>
+                    </div>
+
+                    <button type="button" class="pin seleccionado" data-miembro="tu" style="left: 48%; top: 46%;">
+                      <span class="pin__etiqueta">Tú (Carlos)</span>
+                      <span class="pin__circulo" style="background:#8344F2;border-color:#5CE6A0;color:#5CE6A0;">🦊</span>
+                    </button>
+
+                    <button type="button" class="pin" data-miembro="ana" style="left: 74%; top: 30%;">
+                      <span class="pin__etiqueta">Ana (Admin)</span>
+                      <span class="pin__circulo" style="background:#EC4899;border-color:#FFFFFF;color:#F472B6;">AN</span>
+                    </button>
+
+                    <button type="button" class="pin" data-miembro="leo" style="left: 26%; top: 68%;">
+                      <span class="pin__etiqueta">Leo</span>
+                      <span class="pin__circulo" style="background:#3B82F6;border-color:#5CE6A0;color:#60A5FA;">🚀</span>
+                    </button>
+                  </div>
+
+                  <div class="mapa-sim__panel">
+                    <div class="chips">
+                      <button type="button" class="chip activo" data-miembro="tu">
+                        <span class="chip__av" style="background:#8344F2;">🦊</span> Tú · ✓
+                      </button>
+                      <button type="button" class="chip" data-miembro="ana">
+                        <span class="chip__av" style="background:#EC4899;">AN</span> Ana · ✓
+                      </button>
+                      <button type="button" class="chip" data-miembro="leo">
+                        <span class="chip__av" style="background:#3B82F6;">🚀</span> Leo · ✓
+                      </button>
+                    </div>
+                    <div class="mapa-sim__detalle">
+                      <div>
+                        <div class="mapa-sim__nombre" id="simNombre">Tú (Carlos)</div>
+                        <div class="mapa-sim__meta" id="simMeta">En línea · ±8 m · hace 4 s</div>
+                      </div>
+                      <span class="mini-btn">Abrir Maps</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Vista Conexión -->
+                <div class="app-vista" id="vista-conexion">
+                  <div class="app-scroll">
+                    <div class="mini-card">
+                      <div class="mini-card__head">
+                        <div class="mini-av">🦊</div>
+                        <div>
+                          <div class="mini-card__t">Este dispositivo</div>
+                          <div class="mini-card__s">Familia activa · HTTPS E2EE</div>
+                        </div>
+                      </div>
+                      <div class="mini-cta mini-cta--menta">Asistente automático Cloudflare (API Token)</div>
+                      <div class="mini-cta">Invitar miembro (QR / enlace · 15 min)</div>
+                    </div>
+
+                    <div class="mini-card">
+                      <div class="mini-card__head">
+                        <div class="mini-av" style="background:#EC4899;border-color:#fff;">AN</div>
+                        <div>
+                          <div class="mini-card__t">Ana · Admin</div>
+                          <div class="mini-card__s" style="color:#5CE6A0;">● En línea · Cifrado E2EE</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="mini-card">
+                      <div class="mini-card__head">
+                        <div class="mini-av" style="background:#3B82F6;">🚀</div>
+                        <div>
+                          <div class="mini-card__t">Leo · Cliente</div>
+                          <div class="mini-card__s" style="color:#5CE6A0;">● En línea · Toca para detalle o mapa</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Vista Ajustes -->
+                <div class="app-vista" id="vista-ajustes">
+                  <div class="app-scroll">
+                    <div class="mini-card">
+                      <div class="mini-card__t">Ubicación y segundo plano</div>
+                      <div class="mini-card__s">Compartir ubicación: Activo · Inicio automático: Sí</div>
+                    </div>
+                    <div class="mini-card">
+                      <div class="mini-estado">
+                        <span class="punto-ok"></span>
+                        <span>Servidor en línea</span>
+                      </div>
+                      <div class="mini-card__s">240 ms · Worker v1.0.0 · reloj sincronizado</div>
+                    </div>
+                    <div class="mini-card">
+                      <div class="mini-card__t">Aplicación</div>
+                      <div class="mini-card__s" style="color:#5CE6A0;">Versión instalada: v1.1.0</div>
+                      <div class="mini-cta mini-cta--menta">Comprobar actualización · GitHub</div>
+                      <div class="mini-autoria">Made with ❤️ in Venezuela 🇻🇪 by @apostolwario</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="app-tabs" role="tablist" aria-label="Pestañas de la app">
+                <button type="button" class="app-tab activa" data-vista="vista-mapa">Mapa</button>
+                <button type="button" class="app-tab" data-vista="vista-conexion">Conexión</button>
+                <button type="button" class="app-tab" data-vista="vista-ajustes">Ajustes</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Funcionalidades -->
+    <section class="seccion seccion--alt" id="funciones">
+      <div class="ancho">
+        <div class="seccion__cabecera">
+          <p class="eyebrow">Funcionalidades</p>
+          <h2>Todo lo necesario para ubicarse en familia, sin complejidad</h2>
+          <p class="seccion__desc">Un único APK nativo de 1,8 MB en Kotlin puro: rápido, eficiente en batería y bajo tu control total.</p>
+        </div>
+
+        <div class="bento">
+          <article class="tarjeta">
+            <div class="tarjeta__icono" aria-hidden="true">🗺️</div>
+            <h3>Mapa familiar en vivo</h3>
+            <p>Mapa interactivo OpenStreetMap a pantalla completa con actualización cada 15 s, chips rápidos por miembro, modo pausado y apertura directa en Google Maps u OSM.</p>
+          </article>
+
+          <article class="tarjeta">
+            <div class="tarjeta__icono" aria-hidden="true">🦊</div>
+            <h3>Avatares personalizables</h3>
+            <p>Elige iniciales personalizadas, cualquier emoji o una foto de tu galería con colores de fondo y borde libres (paleta, RGB y Hex). Se sincronizan cifrados con toda la familia.</p>
+          </article>
+
+          <article class="tarjeta">
+            <div class="tarjeta__icono" aria-hidden="true">⚡</div>
+            <h3>Asistente Cloudflare integrado</h3>
+            <p>Pega un API Token temporal desde el teléfono y la app crea tu base D1, aplica las tablas SQL, despliega el Worker con binding <code>DB</code> y verifica <code>/api/health</code> automáticamente.</p>
+          </article>
+
+          <article class="tarjeta">
+            <div class="tarjeta__icono" aria-hidden="true">🔐</div>
+            <h3>Conocimiento cero (E2EE)</h3>
+            <p>Nombres, avatares y coordenadas GPS se cifran en el dispositivo con <strong>AES-256-GCM</strong> y claves en <strong>Android Keystore</strong>. Tu servidor solo guarda paquetes opacos.</p>
+          </article>
+
+          <article class="tarjeta">
+            <div class="tarjeta__icono" aria-hidden="true">📱</div>
+            <h3>Invitaciones QR de 1 solo uso</h3>
+            <p>Quien crea la familia es <strong>Admin</strong> y genera códigos QR o enlaces <code>suricata://join</code> válidos 15 minutos y para un único uso, con revocación instantánea de miembros.</p>
+          </article>
+
+          <article class="tarjeta">
+            <div class="tarjeta__icono" aria-hidden="true">🛡️</div>
+            <h3>Segundo plano, widget y respaldo</h3>
+            <p>Servicio persistente en segundo plano (cada 60 s), widget de escritorio con miembros en línea, sonda de latencia del servidor y copias cifradas <code>.suricatabak</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seguridad E2EE -->
+    <section class="seccion" id="seguridad">
+      <div class="ancho">
+        <div class="seccion__cabecera">
+          <p class="eyebrow">Arquitectura Zero-Knowledge</p>
+          <h2>El servidor conecta a tu familia sin ver dónde está nadie</h2>
+          <p class="seccion__desc">La clave de cifrado familiar se genera en el teléfono del Admin y viaja exclusivamente en el QR de invitación.</p>
+        </div>
+
+        <div class="flujo">
+          <div class="nodo">
+            <span class="nodo__num">1 · Tu teléfono</span>
+            <h3>Cifra antes de salir</h3>
+            <p>Genera una clave <code>AES-256</code> aleatoria en Keystore y cifra nombre, avatar y coordenadas con <code>AES-256-GCM</code> (IV aleatorio de 12 bytes + etiqueta de 128 bits).</p>
+          </div>
+
+          <div class="nodo nodo--centro">
+            <span class="nodo__num">2 · Tu Worker + D1</span>
+            <h3>Solo paquetes cifrados</h3>
+            <p>Tu Cloudflare Worker en tu propia cuenta gratuita únicamente almacena blobs Base64 opacos, tokens hasheados con <code>SHA-256</code> e invitaciones temporales.</p>
+          </div>
+
+          <div class="nodo">
+            <span class="nodo__num">3 · Tu familia</span>
+            <h3>Descifra en local</h3>
+            <p>Cada miembro autorizado descarga los bloques cifrados por HTTPS y los descifra en su dispositivo con la clave recibida al escanear el QR.</p>
+          </div>
+        </div>
+
+        <div class="tabla-cero">
+          <div class="caja-dato">
+            <h4>Lo que nunca sale sin cifrar</h4>
+            <ul>
+              <li>Coordenadas GPS, altitud y precisión.</li>
+              <li>Nombres y avatares (fotos, emojis, colores).</li>
+              <li>La clave familiar (jamás se envía al servidor).</li>
+              <li>El API Token del asistente (solo vive en memoria y se borra al terminar).</li>
+            </ul>
+          </div>
+          <div class="caja-dato">
+            <h4>Lo único que guarda tu base D1</h4>
+            <ul>
+              <li>Identificadores aleatorios de familia y dispositivo.</li>
+              <li>Hash <code>SHA-256</code> del token de sesión y del código de 6 dígitos.</li>
+              <li>Bloques opacos <code>enc_profile</code> y <code>enc_location</code>.</li>
+              <li>Marca de tiempo <code>last_seen</code> para el estado «En línea».</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Despliegue en Cloudflare -->
+    <section class="seccion seccion--alt" id="cloudflare">
+      <div class="ancho">
+        <div class="seccion__cabecera">
+          <p class="eyebrow">Tu propio servidor gratuito</p>
+          <h2>Despliega Cloudflare Workers + D1 en minutos</h2>
+          <p class="seccion__desc">Entra con holgura en la capa gratuita de Cloudflare (100.000 peticiones/día y 5 GB en D1, sin tarjeta).</p>
+        </div>
+
+        <div class="cf-tabs" role="tablist" aria-label="Métodos de despliegue">
+          <button type="button" class="cf-tab activa" data-cf="cf-app" aria-selected="true">Asistente en la app (Recomendado)</button>
+          <button type="button" class="cf-tab" data-cf="cf-web" aria-selected="false">Desde el navegador</button>
+          <button type="button" class="cf-tab" data-cf="cf-cli" aria-selected="false">Wrangler CLI</button>
+        </div>
+
+        <div class="cf-panel activo" id="cf-app">
+          <ol class="pasos">
+            <li>Abre <strong>Suricata Family → Conexión</strong> y pulsa <strong>Asistente automático Cloudflare (API Token)</strong>.</li>
+            <li>Toca <strong>Crear API Token en Cloudflare ↗</strong> y crea un token con permisos <code>Workers Scripts: Edit</code>, <code>D1: Edit</code> y <code>Account Settings: Read</code>.</li>
+            <li>Pega el token en el asistente y pulsa <strong>Desplegar Worker y D1 automáticamente</strong>.</li>
+            <li>La app crea la base <code>suricata-family-db</code>, aplica <code>schema.sql</code>, despliega <code>suricata-family-worker</code> con el binding <code>DB</code>, verifica <code>/api/health</code> y borra el token al instante.</li>
+          </ol>
+        </div>
+
+        <div class="cf-panel" id="cf-web">
+          <ol class="pasos">
+            <li>En <strong>Cloudflare → D1 SQL Database</strong>, crea la base <code>suricata-family-db</code> y ejecuta <code>worker/schema.sql</code> en la pestaña <strong>Console</strong>.</li>
+            <li>En <strong>Workers &amp; Pages</strong>, crea <code>suricata-family-worker</code>, pulsa <strong>Edit code</strong>, pega <code>worker/src/index.js</code> y haz clic en <strong>Deploy</strong>.</li>
+            <li>En <strong>Settings → Bindings</strong>, añade un binding de tipo <strong>D1 database</strong> con nombre exacto <code>DB</code> apuntando a <code>suricata-family-db</code>.</li>
+            <li>Pega la URL <code>https://suricata-family-worker.&lt;tu-subdominio&gt;.workers.dev</code> en la pestaña <strong>Conexión</strong> de la app.</li>
+          </ol>
+        </div>
+
+        <div class="cf-panel" id="cf-cli">
+          <ol class="pasos">
+            <li>Inicia sesión, crea la base D1 y pega el <code>database_id</code> en <code>worker/wrangler.toml</code>:</li>
+          </ol>
+          <pre><code>cd worker
+npx wrangler login
+npx wrangler d1 create suricata-family-db
+npx wrangler d1 execute suricata-family-db --remote --file=schema.sql
+npx wrangler deploy</code></pre>
+        </div>
+
+        <div class="cf-enlaces">
+          <a class="btn btn--secundario btn--chico" href="https://github.com/ApostolWario/SuricataFamily/blob/Suricata-Family/docs/MANUAL_CLOUDFLARE.md" target="_blank" rel="noopener">
+            Leer manual completo de Cloudflare ↗
+          </a>
+          <a class="btn btn--secundario btn--chico" href="https://github.com/ApostolWario/SuricataFamily/blob/Suricata-Family/docs/ARQUITECTURA.md" target="_blank" rel="noopener">
+            Documentación técnica y API ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Descarga y FAQ -->
+    <section class="seccion" id="descargar">
+      <div class="ancho">
+        <div class="descarga-box">
+          <div>
+            <p class="eyebrow">Descarga directa</p>
+            <h2>Instala Suricata Family v1.1.0</h2>
+            <p>Un único APK para toda la familia: quien crea el grupo actúa como Admin y el resto se une en segundos escaneando el código QR.</p>
+            <ol class="pasos">
+              <li>Descarga e instala <code>SuricataFamily-v1.1.0.apk</code> (Android 7.0+).</li>
+              <li>En el teléfono del Admin, despliega tu Worker con el asistente y pulsa <strong>Crear familia</strong>.</li>
+              <li>Escanea el QR desde los demás teléfonos en <strong>Conexión → Unirse a una familia</strong>.</li>
+            </ol>
+          </div>
+
+          <div class="descarga-tarjeta">
+            <div class="descarga-tarjeta__meta">
+              <img src="img/icono-suricata.png" alt="Icono Suricata Family" width="46" height="46">
+              <div>
+                <b>SuricataFamily-v1.1.0.apk</b>
+                <small>1,8 MB · Android 7.0+ · suricata.family.app</small>
+              </div>
+            </div>
+            <a class="btn btn--primario" href="https://github.com/ApostolWario/SuricataFamily/releases/download/v1.1.0/SuricataFamily-v1.1.0.apk">
+              ⬇ Descargar APK v1.1.0
+            </a>
+            <a class="btn btn--secundario btn--chico" href="https://github.com/ApostolWario/SuricataFamily/releases/tag/v1.1.0" target="_blank" rel="noopener">
+              Ver notas del release en GitHub
+            </a>
+            <p class="descarga-nota">Si ya tienes una versión anterior (1.0.0 o 0.3.x), se instala encima sin desinstalar y conserva tu sesión y claves.</p>
+          </div>
+        </div>
+
+        <div class="faq">
+          <details>
+            <summary>¿Necesito abrir puertos en el router o usar una VPN?</summary>
+            <p>No. Todo el tráfico va por HTTPS estándar contra tu propio Cloudflare Worker, así que funciona igual en Wi-Fi, 4G o 5G sin abrir puertos ni instalar VPN.</p>
+          </details>
+          <details>
+            <summary>¿Tiene algún coste mantener el servidor en Cloudflare?</summary>
+            <p>No para uso familiar. La capa gratuita de Cloudflare incluye 100.000 peticiones diarias en Workers y 5 GB en D1 sin tarjeta de crédito.</p>
+          </details>
+          <details>
+            <summary>¿Qué pasa si se apaga el teléfono del Admin?</summary>
+            <p>Nada se detiene: cada miembro sube su ubicación cifrada directamente al Worker, así que el resto de la familia sigue viéndose en vivo aunque el teléfono del Admin esté apagado.</p>
+          </details>
+          <details>
+            <summary>¿Puedo pausar cuándo comparto mi ubicación?</summary>
+            <p>Sí. En la pestaña <strong>Ajustes</strong> tienes un interruptor explícito para pausar o reanudar cuándo compartes tu ubicación en el mapa familiar.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="ancho pie__inner">
+      <div>Made with ❤️ in Venezuela 🇻🇪 by <a href="https://github.com/ApostolWario" target="_blank" rel="noopener" style="color:var(--mint);font-weight:700;">@apostolwario</a></div>
+      <div class="pie__links">
+        <a href="https://github.com/ApostolWario/SuricataFamily" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/ApostolWario/SuricataFamily/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/ApostolWario/SuricataFamily/blob/Suricata-Family/docs/MANUAL_CLOUDFLARE.md" target="_blank" rel="noopener">Manual Cloudflare</a>
+        <a href="https://github.com/ApostolWario/SuricataFamily/blob/Suricata-Family/docs/ARQUITECTURA.md" target="_blank" rel="noopener">Arquitectura</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="guion.js"></script>
+</body>
+</html>
