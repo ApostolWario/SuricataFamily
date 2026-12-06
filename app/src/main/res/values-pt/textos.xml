@@ -321,4 +321,8 @@
     <string name="pausa_ubicacion_toast_temporal">Localização pausada por %1$s. Será reativada automaticamente.</string>
     <string name="pausa_ubicacion_toast_indefinida">Localização pausada até você reativar.</string>
     <string name="pausa_ubicacion_toast_reanudada">Envio de localização retomado.</string>
+
+    <!-- Popup QR de vinculação -->
+    <string name="qr_popup_esperando">Aguardando a entrada do novo membro…</string>
+    <string name="qr_popup_vinculado">✓ %1$s entrou na família!</string>
 </resources>

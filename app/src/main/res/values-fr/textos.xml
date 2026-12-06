@@ -321,4 +321,8 @@
     <string name="pausa_ubicacion_toast_temporal">Position en pause pendant %1$s. Reprise automatique.</string>
     <string name="pausa_ubicacion_toast_indefinida">Position en pause jusqu\'à réactivation manuelle.</string>
     <string name="pausa_ubicacion_toast_reanudada">Partage de position repris.</string>
+
+    <!-- Fenêtre QR d'appairage -->
+    <string name="qr_popup_esperando">En attente de la connexion du nouveau membre…</string>
+    <string name="qr_popup_vinculado">✓ %1$s a rejoint la famille !</string>
 </resources>

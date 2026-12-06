@@ -199,6 +199,10 @@ class ActividadPrincipal : Activity() {
 
     private var ignorandoSwitches: Boolean = false
     private var ultimoCodigoQrGenerado: String = ""
+    private var dialogoQrVinculacion: AlertDialog? = null
+    private var txtExpiraQrPopup: TextView? = null
+    private var idsMiembrosAntesInvitacion: Set<String> = emptySet()
+    private var sondeandoVinculacionQr: Boolean = false
     private var contrasenaExportarRespaldoPendiente: String = ""
     private var controladorFotoAvatarPendiente: DialogoEditorAvatar.ControladorFoto? = null
     private var sondandoServidor: Boolean = false
@@ -338,9 +342,14 @@ class ActividadPrincipal : Activity() {
         }
         handler.removeCallbacks(refrescoPeriodico)
         handler.post(refrescoPeriodico)
+        if (dialogoQrVinculacion?.isShowing == true) {
+            handler.removeCallbacks(tareaSondeoVinculacionQr)
+            handler.post(tareaSondeoVinculacionQr)
+        }
     }
 
     override fun onPause() {
+        handler.removeCallbacks(tareaSondeoVinculacionQr)
         if (::mapaFamiliar.isInitialized) {
             mapaFamiliar.pausar()
         }
@@ -348,6 +357,9 @@ class ActividadPrincipal : Activity() {
     }
 
     override fun onDestroy() {
+        dialogoQrVinculacion?.dismiss()
+        dialogoQrVinculacion = null
+        txtExpiraQrPopup = null
         handler.removeCallbacksAndMessages(null)
         ejecutor.shutdownNow()
         if (::mapaFamiliar.isInitialized) {
@@ -756,6 +768,7 @@ class ActividadPrincipal : Activity() {
         btnGenerarEnlaceRemoto.setOnClickListener {
             btnGenerarEnlaceRemoto.isEnabled = false
             btnGenerarEnlaceRemoto.text = "Generando invitación…"
+            val idsPrevios = db.listarDispositivosConfianza().map { it.idDispositivo }.toSet()
             ejecutor.execute {
                 val res = try {
                     Result.success(ClienteNubeSuricata.generarInvitacion(applicationContext))
@@ -767,8 +780,10 @@ class ActividadPrincipal : Activity() {
                     btnGenerarEnlaceRemoto.isEnabled = true
                     btnGenerarEnlaceRemoto.text = getString(R.string.conexion_btn_invitar)
                     res.onSuccess {
+                        idsMiembrosAntesInvitacion = idsPrevios
                         ultimoCodigoQrGenerado = ""
                         actualizarEstadoCodigoVinculacion()
+                        mostrarPopupQrVinculacion()
                     }.onFailure { err ->
                         Toast.makeText(this, err.message ?: "No se pudo generar la invitación.", Toast.LENGTH_LONG).show()
                     }
@@ -776,45 +791,18 @@ class ActividadPrincipal : Activity() {
             }
         }
 
-        btnCopiarEnlaceDespliegue.setOnClickListener {
-            val uri = ultimoCodigoQrGenerado.trim()
-            if (uri.isBlank()) {
-                Toast.makeText(this, "Genera primero una invitación.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+        cajaCodigoVinculacion.setOnClickListener {
+            if (ClienteNubeSuricata.obtenerInvitacionVigente() != null && prefs.esAdminFamiliar) {
+                mostrarPopupQrVinculacion()
             }
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            cm?.setPrimaryClip(ClipData.newPlainText("Invitación Suricata Family (1 uso)", uri))
-            Toast.makeText(this, "Enlace cifrado de 1 uso copiado (válido 15 min).", Toast.LENGTH_LONG).show()
+        }
+
+        btnCopiarEnlaceDespliegue.setOnClickListener {
+            copiarEnlaceInvitacionActual()
         }
 
         btnCompartirEnlaceDespliegue.setOnClickListener {
-            val uri = ultimoCodigoQrGenerado.trim()
-            if (uri.isBlank()) {
-                Toast.makeText(this, "Genera primero una invitación.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val tokenCompacto = QrVinculacion.codificarTokenCompacto(uri)
-            val textoCompartir = "Invitación Suricata Family (1 solo uso · 15 min):\n$uri\n\nCódigo alternativo:\n$tokenCompacto"
-            val bitmapQr = QrVinculacion.generarBitmapQr(uri, 720)
-            val uriPng = if (bitmapQr != null) ProveedorQrServidor.guardarQrTemporalYCrearUri(this, bitmapQr) else null
-            SesionBloqueo.iniciarFlujoExterno()
-            val send = Intent(Intent.ACTION_SEND).apply {
-                putExtra(Intent.EXTRA_SUBJECT, "Invitación Suricata Family (1 uso)")
-                putExtra(Intent.EXTRA_TEXT, textoCompartir)
-                if (uriPng != null) {
-                    type = "image/png"
-                    putExtra(Intent.EXTRA_STREAM, uriPng)
-                    clipData = ClipData.newUri(contentResolver, "QR Suricata Family", uriPng)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                } else {
-                    type = "text/plain"
-                }
-            }
-            try {
-                startActivity(Intent.createChooser(send, "Compartir invitación (1 uso)"))
-            } catch (_: Exception) {
-                Toast.makeText(this, "No se encontró ninguna app para compartir.", Toast.LENGTH_SHORT).show()
-            }
+            compartirEnlaceInvitacionActual()
         }
 
         btnAbandonarFamilia.setOnClickListener {
@@ -1602,6 +1590,156 @@ class ActividadPrincipal : Activity() {
         }
     }
 
+    private val tareaSondeoVinculacionQr = object : Runnable {
+        override fun run() {
+            if (isFinishing || isDestroyed || dialogoQrVinculacion?.isShowing != true) return
+            if (ClienteNubeSuricata.obtenerInvitacionVigente() == null || !prefs.esAdminFamiliar) {
+                dialogoQrVinculacion?.dismiss()
+                return
+            }
+            if (!sondeandoVinculacionQr) {
+                sondeandoVinculacionQr = true
+                ejecutor.execute {
+                    val miembros = try {
+                        ClienteNubeSuricata.obtenerUbicacionesFamilia(applicationContext)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    runOnUiThread {
+                        sondeandoVinculacionQr = false
+                        if (isFinishing || isDestroyed || dialogoQrVinculacion?.isShowing != true) return@runOnUiThread
+                        val nuevoMiembro = miembros?.firstOrNull {
+                            it.idDispositivo != prefs.idDispositivoLocal &&
+                                it.idDispositivo !in idsMiembrosAntesInvitacion
+                        }
+                        if (nuevoMiembro != null) {
+                            ClienteNubeSuricata.limpiarInvitacionLocal()
+                            ProveedorQrServidor.limpiarQrTemporal(this@ActividadPrincipal)
+                            dialogoQrVinculacion?.dismiss()
+                            actualizarEstadoCodigoVinculacion()
+                            refrescarListaConfianza()
+                            if (::mapaFamiliar.isInitialized) {
+                                mapaFamiliar.refrescarAhora()
+                            }
+                            Toast.makeText(
+                                this@ActividadPrincipal,
+                                getString(R.string.qr_popup_vinculado, nuevoMiembro.nombre),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } else {
+                            handler.removeCallbacks(this)
+                            handler.postDelayed(this, INTERVALO_SONDEO_QR_MS)
+                        }
+                    }
+                }
+            } else {
+                handler.removeCallbacks(this)
+                handler.postDelayed(this, INTERVALO_SONDEO_QR_MS)
+            }
+        }
+    }
+
+    private fun copiarEnlaceInvitacionActual() {
+        val uri = ultimoCodigoQrGenerado.trim()
+        if (uri.isBlank()) {
+            Toast.makeText(this, "Genera primero una invitación.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText("Invitación Suricata Family (1 uso)", uri))
+        Toast.makeText(this, "Enlace cifrado de 1 uso copiado (válido 15 min).", Toast.LENGTH_LONG).show()
+    }
+
+    private fun compartirEnlaceInvitacionActual() {
+        val uri = ultimoCodigoQrGenerado.trim()
+        if (uri.isBlank()) {
+            Toast.makeText(this, "Genera primero una invitación.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val tokenCompacto = QrVinculacion.codificarTokenCompacto(uri)
+        val textoCompartir = "Invitación Suricata Family (1 solo uso · 15 min):\n$uri\n\nCódigo alternativo:\n$tokenCompacto"
+        val bitmapQr = QrVinculacion.generarBitmapQr(uri, 720)
+        val uriPng = if (bitmapQr != null) ProveedorQrServidor.guardarQrTemporalYCrearUri(this, bitmapQr) else null
+        SesionBloqueo.iniciarFlujoExterno()
+        val send = Intent(Intent.ACTION_SEND).apply {
+            putExtra(Intent.EXTRA_SUBJECT, "Invitación Suricata Family (1 uso)")
+            putExtra(Intent.EXTRA_TEXT, textoCompartir)
+            if (uriPng != null) {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uriPng)
+                clipData = ClipData.newUri(contentResolver, "QR Suricata Family", uriPng)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } else {
+                type = "text/plain"
+            }
+        }
+        try {
+            startActivity(Intent.createChooser(send, "Compartir invitación (1 uso)"))
+        } catch (_: Exception) {
+            Toast.makeText(this, "No se encontró ninguna app para compartir.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun mostrarPopupQrVinculacion() {
+        val vigente = ClienteNubeSuricata.obtenerInvitacionVigente() ?: return
+        if (!prefs.esAdminFamiliar || isFinishing || isDestroyed) return
+
+        val (inv, segs) = vigente
+        val uriQr = ultimoCodigoQrGenerado.ifBlank {
+            QrVinculacion.construirUriInvitacion(
+                urlServidor = prefs.servidorNubeUrl,
+                idFamilia = inv.idFamilia,
+                codigo = inv.codigo,
+                claveFamiliaBase64 = prefs.claveFamiliaBase64,
+                nombre = prefs.nombreDispositivoLocal
+            )
+        }
+        val bmp = QrVinculacion.generarBitmapQr(uriQr, 680) ?: return
+
+        dialogoQrVinculacion?.dismiss()
+
+        val vista = LayoutInflater.from(this).inflate(R.layout.dialogo_qr_vinculacion, null)
+        val txtExpira = vista.findViewById<TextView>(R.id.txtExpiraQrPopup)
+        val txtCodigo = vista.findViewById<TextView>(R.id.txtCodigoQrPopup)
+        val imgQr = vista.findViewById<ImageView>(R.id.imgQrPopup)
+        val btnCopiar = vista.findViewById<Button>(R.id.btnCopiarQrPopup)
+        val btnCompartir = vista.findViewById<Button>(R.id.btnCompartirQrPopup)
+        val btnCerrar = vista.findViewById<Button>(R.id.btnCerrarQrPopup)
+
+        txtCodigo.text = "${inv.codigo.substring(0, 3)} ${inv.codigo.substring(3)}"
+        txtExpira.text = if (segs >= 60L) {
+            getString(R.string.conexion_expira_min_seg, segs / 60L, segs % 60L)
+        } else {
+            getString(R.string.conexion_expira_seg, segs)
+        }
+        imgQr.setImageBitmap(bmp)
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(vista)
+            .setCancelable(true)
+            .create()
+
+        btnCopiar.setOnClickListener { copiarEnlaceInvitacionActual() }
+        btnCompartir.setOnClickListener { compartirEnlaceInvitacionActual() }
+        btnCerrar.setOnClickListener { dialog.dismiss() }
+
+        dialog.setOnDismissListener {
+            handler.removeCallbacks(tareaSondeoVinculacionQr)
+            if (dialogoQrVinculacion === dialog) {
+                dialogoQrVinculacion = null
+                txtExpiraQrPopup = null
+            }
+        }
+
+        dialogoQrVinculacion = dialog
+        txtExpiraQrPopup = txtExpira
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+
+        handler.removeCallbacks(tareaSondeoVinculacionQr)
+        handler.postDelayed(tareaSondeoVinculacionQr, INTERVALO_SONDEO_QR_MS)
+    }
+
     private fun actualizarEstadoCodigoVinculacion() {
         val vigente = ClienteNubeSuricata.obtenerInvitacionVigente()
         if (vigente == null || !prefs.esAdminFamiliar) {
@@ -1609,16 +1747,21 @@ class ActividadPrincipal : Activity() {
             filaAccionesEnlaceDespliegue.visibility = View.GONE
             ultimoCodigoQrGenerado = ""
             ProveedorQrServidor.limpiarQrTemporal(this)
+            if (dialogoQrVinculacion?.isShowing == true) {
+                dialogoQrVinculacion?.dismiss()
+            }
             return
         }
         val (inv, segs) = vigente
         cajaCodigoVinculacion.visibility = View.VISIBLE
         txtCodigoVinculacion.text = "${inv.codigo.substring(0, 3)} ${inv.codigo.substring(3)}"
-        txtExpiraCodigo.text = if (segs >= 60L) {
+        val textoExpira = if (segs >= 60L) {
             getString(R.string.conexion_expira_min_seg, segs / 60L, segs % 60L)
         } else {
             getString(R.string.conexion_expira_seg, segs)
         }
+        txtExpiraCodigo.text = textoExpira
+        txtExpiraQrPopup?.text = textoExpira
 
         val uriQr = QrVinculacion.construirUriInvitacion(
             urlServidor = prefs.servidorNubeUrl,
@@ -2448,6 +2591,7 @@ class ActividadPrincipal : Activity() {
         /** Cada cuánto se repite la sonda del servidor mientras la pestaña Ajustes está abierta. */
         private const val ESTADO_PESTANA_ACTUAL = "estado_pestana_actual"
         private const val INTERVALO_SONDA_SERVIDOR_MS = 30_000L
+        private const val INTERVALO_SONDEO_QR_MS = 3_000L
         private const val DIRECCION_DONACION_USDT = "0xc93028317777ee6060622ccda0e901ebcb9f368e"
     }
 }
