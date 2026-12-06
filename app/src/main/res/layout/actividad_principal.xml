@@ -1163,7 +1163,7 @@
                             android:textSize="11sp" />
 
                         <TextView
-                            android:id="@+id/btnVerLicenciaMit"
+                            android:id="@+id/btnVerLicencia"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
@@ -1171,7 +1171,7 @@
                             android:gravity="center"
                             android:paddingTop="4dp"
                             android:paddingBottom="2dp"
-                            android:text="Licencia MIT · Ver texto completo"
+                            android:text="Licencia GNU GPL v3.0 · Ver texto completo"
                             android:textColor="@color/menta_neon"
                             android:textSize="11sp"
                             android:textStyle="bold" />

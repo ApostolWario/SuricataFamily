@@ -156,7 +156,7 @@ class ActividadPrincipal : Activity() {
     private lateinit var txtEstadoActualizacion: TextView
     private lateinit var btnComprobarActualizaciones: Button
     private lateinit var btnAbrirRepositorioGitHub: Button
-    private lateinit var btnVerLicenciaMit: TextView
+    private lateinit var btnVerLicencia: TextView
     private lateinit var puntoEstadoServidor: View
     private lateinit var txtEstadoServidorTitulo: TextView
     private lateinit var txtEstadoServidorDetalle: TextView
@@ -461,7 +461,7 @@ class ActividadPrincipal : Activity() {
         txtEstadoActualizacion = findViewById(R.id.txtEstadoActualizacion)
         btnComprobarActualizaciones = findViewById(R.id.btnComprobarActualizaciones)
         btnAbrirRepositorioGitHub = findViewById(R.id.btnAbrirRepositorioGitHub)
-        btnVerLicenciaMit = findViewById(R.id.btnVerLicenciaMit)
+        btnVerLicencia = findViewById(R.id.btnVerLicencia)
         puntoEstadoServidor = findViewById(R.id.puntoEstadoServidor)
         txtEstadoServidorTitulo = findViewById(R.id.txtEstadoServidorTitulo)
         txtEstadoServidorDetalle = findViewById(R.id.txtEstadoServidorDetalle)
@@ -802,7 +802,7 @@ class ActividadPrincipal : Activity() {
 
         btnComprobarActualizaciones.setOnClickListener { comprobarActualizacionesAsync() }
         btnAbrirRepositorioGitHub.setOnClickListener { abrirRepositorioGitHub() }
-        btnVerLicenciaMit.setOnClickListener { mostrarDialogoLicenciaMit() }
+        btnVerLicencia.setOnClickListener { mostrarDialogoLicencia() }
         btnComprobarServidor.setOnClickListener { sondearServidor(forzar = true) }
     }
 
@@ -1608,12 +1608,13 @@ class ActividadPrincipal : Activity() {
             .show()
     }
 
-    private fun mostrarDialogoLicenciaMit() {
+    private fun mostrarDialogoLicencia() {
         val texto = try {
             assets.open("LICENSE").bufferedReader(Charsets.UTF_8).use { it.readText().trim() }
         } catch (_: Exception) {
-            "MIT License\n\nCopyright (c) 2026 Eduardo Armas (@ApostolWario)\n\n" +
-                "Se concede permiso gratuito para usar, copiar, modificar, fusionar, publicar y distribuir este software."
+            "GNU General Public License v3.0 (GPL-3.0)\n\n" +
+                "Copyright (C) 2026 Eduardo Armas (@ApostolWario)\n\n" +
+                "Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo los términos de la Licencia Pública General de GNU versión 3."
         }
         val d = resources.displayMetrics.density
         val padH = (18 * d).toInt()
@@ -1631,7 +1632,7 @@ class ActividadPrincipal : Activity() {
         }
         scroll.addView(tv)
         AlertDialog.Builder(this)
-            .setTitle("Licencia MIT · Suricata Family")
+            .setTitle("Licencia GNU GPL v3.0 · Suricata Family")
             .setView(scroll)
             .setPositiveButton("Cerrar", null)
             .setNeutralButton("Ver en GitHub") { _, _ ->

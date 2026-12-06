@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/ApostolWario/SuricataFamily?label=Release&color=5CE6A0&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases/latest)
 [![Descargas](https://img.shields.io/github/downloads/ApostolWario/SuricataFamily/total?label=Descargas&color=8344F2&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases)
-[![Licencia MIT](https://img.shields.io/github/license/ApostolWario/SuricataFamily?label=Licencia&color=60A5FA&style=flat-square)](LICENSE)
+[![Licencia GPL-3.0](https://img.shields.io/github/license/ApostolWario/SuricataFamily?label=Licencia&color=60A5FA&style=flat-square)](LICENSE)
 [![Lenguaje principal](https://img.shields.io/github/languages/top/ApostolWario/SuricataFamily?color=7F52FF&style=flat-square)](https://github.com/ApostolWario/SuricataFamily)
 [![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B%20(API%2024)-3DDC84?logo=android&logoColor=white&style=flat-square)](https://github.com/ApostolWario/SuricataFamily/releases/latest)
 [![Cloudflare Workers + D1](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-F38020?logo=cloudflare&logoColor=white&style=flat-square)](docs/MANUAL_CLOUDFLARE.md)
@@ -40,7 +40,7 @@ Sin VPN, sin cuentas de terceros, sin librerías nativas y sin suscripciones.
 
 ## Licencia
 
-Este proyecto se distribuye bajo la **[Licencia MIT](LICENSE)** — consulta el archivo [`LICENSE`](LICENSE) para más detalles.
+Este proyecto se distribuye bajo la **[Licencia Pública General de GNU v3.0 (GPL-3.0)](LICENSE)** — consulta el archivo [`LICENSE`](LICENSE) para más detalles.
 
 ---
 
