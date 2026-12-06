@@ -156,6 +156,7 @@ class ActividadPrincipal : Activity() {
     private lateinit var txtEstadoActualizacion: TextView
     private lateinit var btnComprobarActualizaciones: Button
     private lateinit var btnAbrirRepositorioGitHub: Button
+    private lateinit var btnVerLicenciaMit: TextView
     private lateinit var puntoEstadoServidor: View
     private lateinit var txtEstadoServidorTitulo: TextView
     private lateinit var txtEstadoServidorDetalle: TextView
@@ -460,6 +461,7 @@ class ActividadPrincipal : Activity() {
         txtEstadoActualizacion = findViewById(R.id.txtEstadoActualizacion)
         btnComprobarActualizaciones = findViewById(R.id.btnComprobarActualizaciones)
         btnAbrirRepositorioGitHub = findViewById(R.id.btnAbrirRepositorioGitHub)
+        btnVerLicenciaMit = findViewById(R.id.btnVerLicenciaMit)
         puntoEstadoServidor = findViewById(R.id.puntoEstadoServidor)
         txtEstadoServidorTitulo = findViewById(R.id.txtEstadoServidorTitulo)
         txtEstadoServidorDetalle = findViewById(R.id.txtEstadoServidorDetalle)
@@ -800,6 +802,7 @@ class ActividadPrincipal : Activity() {
 
         btnComprobarActualizaciones.setOnClickListener { comprobarActualizacionesAsync() }
         btnAbrirRepositorioGitHub.setOnClickListener { abrirRepositorioGitHub() }
+        btnVerLicenciaMit.setOnClickListener { mostrarDialogoLicenciaMit() }
         btnComprobarServidor.setOnClickListener { sondearServidor(forzar = true) }
     }
 
@@ -1602,6 +1605,49 @@ class ActividadPrincipal : Activity() {
                 }
             }
             .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun mostrarDialogoLicenciaMit() {
+        val texto = try {
+            assets.open("LICENSE").bufferedReader(Charsets.UTF_8).use { it.readText().trim() }
+        } catch (_: Exception) {
+            "MIT License\n\nCopyright (c) 2026 Eduardo Armas (@ApostolWario)\n\n" +
+                "Se concede permiso gratuito para usar, copiar, modificar, fusionar, publicar y distribuir este software."
+        }
+        val d = resources.displayMetrics.density
+        val padH = (18 * d).toInt()
+        val padV = (14 * d).toInt()
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(getColor(R.color.superficie_tarjeta))
+        }
+        val tv = TextView(this).apply {
+            text = texto
+            setTextColor(getColor(R.color.tinta))
+            textSize = 11.5f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextIsSelectable(true)
+            setPadding(padH, padV, padH, padV)
+        }
+        scroll.addView(tv)
+        AlertDialog.Builder(this)
+            .setTitle("Licencia MIT · Suricata Family")
+            .setView(scroll)
+            .setPositiveButton("Cerrar", null)
+            .setNeutralButton("Ver en GitHub") { _, _ ->
+                SesionBloqueo.iniciarFlujoExterno()
+                try {
+                    startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://github.com/ApostolWario/SuricataFamily/blob/Suricata-Family/LICENSE")
+                        )
+                    )
+                } catch (_: Exception) {
+                    SesionBloqueo.finalizarFlujoExterno()
+                    Toast.makeText(this, "No se encontró un navegador.", Toast.LENGTH_SHORT).show()
+                }
+            }
             .show()
     }
 
