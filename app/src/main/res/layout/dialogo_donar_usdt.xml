@@ -45,7 +45,7 @@
                 android:paddingTop="2dp"
                 android:paddingEnd="10dp"
                 android:paddingBottom="2dp"
-                android:text="OKX · USDT (EVM)"
+                android:text="USDT · Ethereum (ERC-20)"
                 android:textColor="@color/menta_neon"
                 android:textSize="11sp"
                 android:textStyle="bold" />

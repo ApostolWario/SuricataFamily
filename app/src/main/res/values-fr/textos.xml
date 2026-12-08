@@ -300,7 +300,7 @@
     <string name="ajustes_btn_donar_usdt">💚 Donner en USDT</string>
     <string name="donar_usdt_titulo">Donner en USDT</string>
     <string name="donar_usdt_desc">Si Suricata Family vous est utile, vous pouvez soutenir le projet en envoyant des USDT sur ce portefeuille OKX.</string>
-    <string name="donar_usdt_red">Portefeuille OKX · Réseau EVM (ERC-20 / BEP-20 / Polygon / Arbitrum)</string>
+    <string name="donar_usdt_red">Envoyez uniquement des USDT sur le réseau Ethereum (ERC-20) à cette adresse.</string>
     <string name="donar_usdt_btn_copiar">Copier l\'adresse</string>
     <string name="donar_usdt_copiado">Adresse USDT copiée dans le presse-papiers</string>
 
